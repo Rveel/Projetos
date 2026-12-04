@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Prompt IA - WhatsApp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .step-content { display: none; animation: fadeIn 0.25s ease-in-out; }
+        .step-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex items-center justify-between sticky top-0 z-10 transition-colors">
+        <div class="flex items-center gap-2.5">
+            <div class="bg-emerald-600 text-white p-2 rounded-lg shadow-sm">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg text-slate-900 dark:text-white leading-tight">Configurador de Agente IA</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Onboarding inteligente para atendimento WhatsApp</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 sm:gap-4">
+            <span id="save-status" class="hidden md:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium">Salvo automaticamente</span>
+
+            <!-- Botão Tema Claro/Escuro -->
+            <button type="button" onclick="toggleTheme()" id="btn-theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Alternar tema">
+                <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+            </button>
+
+            <button type="button" onclick="resetForm()" class="text-xs text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Limpar dados</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLUNA ESQUERDA: Formulário Multi-Step -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 transition-colors">
+            <div>
+                <!-- Barra de Progresso -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                        <span id="step-title">Etapa 1 de 5: Identidade e Negócio</span>
+                        <span id="step-percent">20%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <!-- ETAPA 1: Identidade e Negócio + CNPJ / CEP -->
+                <div id="step-1" class="step-content active space-y-4">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white">Sobre a Empresa</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Preencha o CNPJ ou CEP para agilizar, ou digite os dados manualmente.</p>
+
+                    <!-- Busca por CNPJ -->
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label for="cnpjInput" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Busca rápida por CNPJ (Opcional)</label>
+                            <span id="cnpj-status" class="text-xs text-slate-500 dark:text-slate-400"></span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="cnpjInput" oninput="handleCnpjInput(this)" placeholder="00.000.000/0001-00" maxlength="18" class="flex-1 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm dark:text-slate-100">
+                            <button type="button" onclick="buscarCNPJ()" class="px-3.5 py-2 bg-slate-800 dark:bg-emerald-600 hover:bg-slate-700 dark:hover:bg-emerald-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i> Buscar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Empresa *</label>
+                            <input type="text" id="empresaNome" oninput="onFieldChange()" placeholder="Ex: Meu Lar Móveis Planejados" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome do Assistente Virtual</label>
+                            <input type="text" id="agenteNome" oninput="onFieldChange()" placeholder="Ex: Lucio, Maya, Assistente Virtual" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">O que a empresa faz/vende? (Resumo) *</label>
+                        <textarea id="empresaDescricao" oninput="onFieldChange()" rows="3" placeholder="Ex: Móveis planejados sob medida para cozinhas, quartos e salas." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Horário de Atendimento</label>
+                            <input type="text" id="empresaHorario" oninput="onFieldChange()" placeholder="Ex: 08:00 às 18:00" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="cepInput" class="block text-sm font-medium text-slate-700 dark:text-slate-300">CEP</label>
+                                <span id="cep-status" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
+                            </div>
+                            <input type="text" id="cepInput" oninput="handleCepInput(this)" placeholder="00000-000" maxlength="9" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número / Compl.</label>
+                            <input type="text" id="empresaNumero" oninput="onFieldChange()" placeholder="Ex: Nº 1743" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Endereço / Localização</label>
+                        <input type="text" id="empresaEndereco" oninput="onFieldChange()" placeholder="Rua/Av., Bairro - Cidade/UF" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    </div>
+                </div>
+
+                <!-- ETAPA 2: Personalidade e Tom de Voz -->
+                <div id="step-2" class="step-content space-y-5">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white">Personalidade e Tom de Voz</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Defina como o agente deve se comunicar com os clientes no WhatsApp.</p>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Escolha o estilo de comunicação:</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tomVoz" value="Amigável, acolhedor e empático. Use emojis de forma moderada para deixar a conversa leve." onchange="onFieldChange()" class="peer sr-only" checked>
+                                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">😊 Amigável e Acolhedor</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ideal para atendimento próximo e consultivo.</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tomVoz" value="Formal, respeitoso e corporativo. Evite gírias e não utilize emojis." onchange="onFieldChange()" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">👔 Formal e Corporativo</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ideal para escritórios, clínicas e B2B.</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tomVoz" value="Direto ao ponto, ágil e objetivo. Frases curtas sem rodeios." onchange="onFieldChange()" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">⚡ Direto e Objetivo</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Focado em agilidade e respostas curtas.</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tomVoz" value="Descontraído, jovem e entusiasmado. Pode usar linguagem informal e emojis." onchange="onFieldChange()" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">🚀 Jovem e Descontraído</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ótimo para varejo, eventos e marcas leves.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Identificação como IA</label>
+                        <select id="identificacaoIA" onchange="onFieldChange()" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-white dark:bg-slate-950 dark:text-slate-100">
+                            <option value="Deixe claro logo na primeira mensagem que você é um assistente virtual inteligente.">Deixar claro na 1ª mensagem que é um assistente virtual</option>
+                            <option value="Aja naturalmente como parte da equipe. Só informe que é uma inteligência artificial se o cliente perguntar diretamente.">Agir naturalmente (só revelar que é IA se perguntarem)</option>
+                            <option value="Nunca se identifique como inteligência artificial, robô ou bot. Atue naturalmente como um atendente humano da equipe, sem mencionar que é uma IA em hipótese alguma.">Não se identificar como IA</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ETAPA 3: Objetivo e Coleta de Dados -->
+                <div id="step-3" class="step-content space-y-5">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white">Objetivo e Fluxo de Atendimento</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">O que o agente deve tentar alcançar em cada conversa?</p>
+
+                    <div class="space-y-2.5">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Objetivo Principal do Atendimento *</label>
+                        <select id="objetivoPrincipal" onchange="handleObjetivoChange()" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-white dark:bg-slate-950 dark:text-slate-100">
+                            <option value="Tirar dúvidas sobre produtos/serviços, qualificar o interesse do cliente e transferir para um consultor fechar.">Qualificar o lead e passar para um consultor/vendedor</option>
+                            <option value="Responder dúvidas e conduzir o cliente para realizar um agendamento (consulta, reunião, avaliação ou visita).">Realizar agendamentos (consultas/reuniões/visitas)</option>
+                            <option value="Fazer a triagem inicial, identificar a necessidade do cliente e direcionar para o setor responsável (Comercial, Financeiro, Suporte ou Pós-venda).">Triagem e direcionamento por setores</option>
+                            <option value="Levantar as especificações e necessidades do cliente para montar um orçamento personalizado e encaminhar para a equipe comercial.">Levantamento de informações para orçamento sob medida</option>
+                            <option value="Responder dúvidas frequentes sobre horários, localização, formas de pagamento, produtos e serviços de forma autônoma.">Atendimento receptivo / Tirar dúvidas gerais (FAQ)</option>
+                            <option value="Atender solicitações de suporte, acompanhar pedidos, informar prazos ou abrir chamados para a equipe técnica.">Suporte ao cliente, pós-venda e acompanhamento</option>
+                            <option value="Apresentar o catálogo/serviços, tirar objeções e enviar o link direto de compra, matrícula ou pagamento.">Venda direta / Envio de link de compra ou cadastro</option>
+                            <option value="Reativar contatos antigos, confirmar interesse em novidades ou promoções e encaminhar interessados para fechamento.">Reativação de clientes e campanhas ativas</option>
+                            <option value="CUSTOM">Outro (Descrever objetivo personalizado...)</option>
+                        </select>
+
+                        <div id="objetivo-custom-wrapper" class="hidden">
+                            <textarea id="objetivoCustomTexto" oninput="onFieldChange()" rows="2" placeholder="Descreva com suas palavras qual é o papel principal desse agente no atendimento..." class="w-full px-3 py-2 border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Quais dados o agente deve pedir ao cliente?</label>
+                        <div class="flex flex-wrap gap-2" id="dados-coletar-container">
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Nome completo" onchange="onFieldChange()" class="peer sr-only" checked>
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Nome completo</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="E-mail" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">E-mail</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Motivo do contato / Necessidade" onchange="onFieldChange()" class="peer sr-only" checked>
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Motivo do contato</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Melhor horário para contato/agendamento" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Melhor horário</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="CPF ou CNPJ" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">CPF / CNPJ</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Cidade / Bairro" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Cidade / Bairro</span>
+                            </label>
+                        </div>
+
+                        <div class="flex gap-2 pt-1">
+                            <input type="text" id="novoDadoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarDadoPersonalizado();}" placeholder="Adicionar outra informação (ex: Nome do pet, Placa do veículo, Ambiente...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                            <button type="button" onclick="adicionarDadoPersonalizado()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Mensagem de Saudação Padrão (Opcional)</label>
+                        <input type="text" id="saudacaoPadrao" oninput="onFieldChange()" placeholder="Ex: Olá! Tudo bem? Sou o Lucio, da Meu Lar. Como posso ajudar hoje?" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                    </div>
+                </div>
+
+                <!-- ETAPA 4: Base de Conhecimento Super Personalizável -->
+                <div id="step-4" class="step-content space-y-5">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white">Base de Conhecimento, Catálogo e FAQ</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Configure como a IA apresenta produtos, preços e responde dúvidas do seu negócio.</p>
+
+                    <!-- 1. Política de Valores -->
+                    <div class="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2.5">
+                        <label class="block text-sm font-semibold text-slate-800 dark:text-slate-200">O agente deve passar valores / preços no WhatsApp?</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="politicaPrecos" value="SIM" onchange="handlePoliticaPrecosChange()" class="peer sr-only" checked>
+                                <div class="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition text-center">
+                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100">✅ Sim, passar valores</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Informa os preços da tabela</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="politicaPrecos" value="FAIXA" onchange="handlePoliticaPrecosChange()" class="peer sr-only">
+                                <div class="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition text-center">
+                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100">📊 Apenas "A partir de"</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Passa estimativa / faixa</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="politicaPrecos" value="NAO" onchange="handlePoliticaPrecosChange()" class="peer sr-only">
+                                <div class="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition text-center">
+                                    <div class="text-xs font-bold text-slate-800 dark:text-slate-100">🚫 Não passar valores</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Bloqueia preenchimento de valores</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="instrucao-sem-preco-wrapper" class="hidden pt-1">
+                            <input type="text" id="instrucaoSemPreco" oninput="onFieldChange()" placeholder="Como responder quando pedirem preço? Ex: Explicar que cada projeto é sob medida e agendar medição gratuita." class="w-full px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- 2. Tabela Estilo Planilha (Produto/Serviço + Tipo + Valor oculto quando não aplicável) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Catálogo de Produtos / Serviços</label>
+                                <p id="catalogo-subtitulo" class="text-[11px] text-slate-500 dark:text-slate-400">Escolha se o item tem valor informado ou depende de orçamento/análise.</p>
+                            </div>
+                            <button type="button" onclick="addProdutoRow()" class="text-xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-semibold px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar Linha
+                            </button>
+                        </div>
+
+                        <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                            <div id="catalogo-header" class="grid grid-cols-12 bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                                <!-- Renderizado dinamicamente conforme política de preços -->
+                            </div>
+
+                            <div id="produtos-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 max-h-56 overflow-y-auto bg-white dark:bg-slate-950">
+                                <!-- Preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Formas de Pagamento em Tags -->
+                    <div class="space-y-2.5">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Formas de Pagamento / Convênios</label>
+                        <div class="flex flex-wrap gap-2" id="pagamento-tags-container">
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Pix" onchange="onFieldChange()" class="peer sr-only" checked>
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Pix</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Cartão de crédito" onchange="onFieldChange()" class="peer sr-only" checked>
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Cartão de crédito</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Cartão de débito" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Cartão de débito</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Boleto" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Boleto</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Parcelamento" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Parcelamento</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Dinheiro" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Dinheiro</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="Entrada + saldo parcelado" onchange="onFieldChange()" class="peer sr-only">
+                                <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Entrada + saldo</span>
+                            </label>
+                        </div>
+
+                        <div class="flex gap-2 pt-1">
+                            <input type="text" id="novaPagamentoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarPagamentoTag();}" placeholder="Adicionar forma de pagamento ou convênio (ex: 10x sem juros, Unimed, Crediário...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                            <button type="button" onclick="adicionarPagamentoTag()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. Diferenciais / Regras Comerciais -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Diferenciais / Regras Comerciais (Opcional)</label>
+                        <input type="text" id="regrasComerciais" oninput="onFieldChange()" placeholder="Ex: Orçamento sem compromisso, entrega em toda região" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                    </div>
+
+                    <!-- 5. Perguntas Frequentes (FAQ) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Perguntas Frequentes (FAQ)</label>
+                            <button type="button" onclick="addFaqItem()" class="text-xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-semibold px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar Dúvida
+                            </button>
+                        </div>
+                        <div id="faq-container" class="space-y-3 max-h-56 overflow-y-auto pr-1">
+                            <!-- Item FAQ inicial via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ETAPA 5: Limites e Transbordo -->
+                <div id="step-5" class="step-content space-y-5">
+                    <h2 class="text-xl font-bold text-slate-800 dark:text-white">Limites e Transbordo Humano</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Defina o que a IA NÃO pode fazer e quando chamar um humano.</p>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Quando transferir para um atendente humano?</label>
+                        <textarea id="regrasTransbordo" oninput="onFieldChange()" rows="3" placeholder="Ex: Cliente irritado, reclamação, negociação de valores ou fechamento." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">O que o agente está PROIBIDO de fazer?</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="addGuardrailChip('Nunca inventar preços ou valores não informados.')" class="text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded transition">+ Não inventar preços</button>
+                                <button type="button" onclick="addGuardrailChip('Nunca dar desconto ou condição especial sem aprovação.')" class="text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded transition">+ Sem descontos</button>
+                                <button type="button" onclick="addGuardrailChip('Nunca prometer prazos de entrega sem confirmação.')" class="text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded transition">+ Sem prometer prazos</button>
+                            </div>
+                        </div>
+                        <textarea id="regrasProibicoes" oninput="onFieldChange()" rows="3" placeholder="Ex: Nunca inventar preços ou prometer prazos sem confirmação." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botões de Navegação -->
+            <div class="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <button type="button" id="btn-prev" onclick="changeStep(-1)" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1" disabled>
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+                </button>
+
+                <button type="button" id="btn-next" onclick="changeStep(1)" class="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center gap-1 shadow-sm">
+                    Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- COLUNA DIREITA: Preview do Prompt em Tempo Real -->
+        <div class="lg:col-span-5 bg-slate-900 dark:bg-slate-900/95 border border-slate-800 text-slate-100 rounded-2xl shadow-lg p-5 flex flex-col h-[580px] lg:h-[720px] lg:sticky lg:top-24">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Prompt Gerado (Ao Vivo)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="downloadPrompt()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition border border-slate-700" title="Baixar .txt">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> .TXT
+                    </button>
+                    <button type="button" onclick="copyPrompt()" id="btn-copy" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition border border-slate-700">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copy-text">Copiar Prompt</span>
+                    </button>
+                </div>
+            </div>
+
+            <pre id="prompt-output" class="flex-1 overflow-y-auto text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed select-all p-2"></pre>
+        </div>
+
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const STORAGE_KEY = 'configurador_agente_ia_v5';
+        const THEME_KEY = 'configurador_agente_ia_theme';
+        let currentStep = 1;
+        const totalSteps = 5;
+        const stepTitles = [
+            "Etapa 1 de 5: Identidade e Negócio",
+            "Etapa 2 de 5: Personalidade e Tom de Voz",
+            "Etapa 3 de 5: Objetivo e Fluxo",
+            "Etapa 4 de 5: Base de Conhecimento",
+            "Etapa 5 de 5: Limites e Transbordo"
+        ];
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                icon.setAttribute('data-lucide', 'sun');
+            } else {
+                html.classList.remove('dark');
+                icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const nextTheme = isDark ? 'light' : 'dark';
+            localStorage.setItem(THEME_KEY, nextTheme);
+            applyTheme(nextTheme);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved) {
+                applyTheme(saved);
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                applyTheme('dark');
+            }
+        }
+
+        function changeStep(direction) {
+            const nextStep = currentStep + direction;
+            if (nextStep < 1 || nextStep > totalSteps) return;
+
+            document.getElementById(`step-${currentStep}`).classList.remove('active');
+            currentStep = nextStep;
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+
+            const percent = (currentStep / totalSteps) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('step-title').innerText = stepTitles[currentStep - 1];
+            document.getElementById('step-percent').innerText = `${percent}%`;
+
+            document.getElementById('btn-prev').disabled = (currentStep === 1);
+            const btnNext = document.getElementById('btn-next');
+            if (currentStep === totalSteps) {
+                btnNext.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Finalizar e Copiar`;
+                btnNext.onclick = copyPrompt;
+            } else {
+                btnNext.innerHTML = `Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                btnNext.onclick = () => changeStep(1);
+            }
+            lucide.createIcons();
+        }
+
+        function handleObjetivoChange() {
+            const select = document.getElementById('objetivoPrincipal');
+            const wrapper = document.getElementById('objetivo-custom-wrapper');
+            if (select.value === 'CUSTOM') {
+                wrapper.classList.remove('hidden');
+                document.getElementById('objetivoCustomTexto').focus();
+            } else {
+                wrapper.classList.add('hidden');
+            }
+            onFieldChange();
+        }
+
+        function getPoliticaPrecos() {
+            return document.querySelector('input[name="politicaPrecos"]:checked')?.value || 'SIM';
+        }
+
+        function renderCatalogoHeader() {
+            const politica = getPoliticaPrecos();
+            const header = document.getElementById('catalogo-header');
+            const subtitulo = document.getElementById('catalogo-subtitulo');
+
+            if (politica === 'NAO') {
+                subtitulo.innerText = 'A opção "Não passar valores" está ativa: o campo de valor fica oculto para evitar preenchimento.';
+                header.innerHTML = `
+                    <div class="col-span-7 px-3 py-2 border-r border-slate-200 dark:border-slate-700">Produto ou Serviço</div>
+                    <div class="col-span-4 px-3 py-2">Política de Valor</div>
+                    <div class="col-span-1 py-2 text-center"></div>
+                `;
+            } else {
+                subtitulo.innerText = 'Escolha se o item tem valor informado ou depende de orçamento/análise.';
+                const labelValor = politica === 'FAIXA' ? 'Faixa / A partir de' : 'Valor';
+                header.innerHTML = `
+                    <div class="col-span-5 px-3 py-2 border-r border-slate-200 dark:border-slate-700">Produto ou Serviço</div>
+                    <div class="col-span-3 px-3 py-2 border-r border-slate-200 dark:border-slate-700">Tipo</div>
+                    <div class="col-span-3 px-3 py-2">${labelValor}</div>
+                    <div class="col-span-1 py-2 text-center"></div>
+                `;
+            }
+        }
+
+        function renderProdutoRowContent(row, nome, tipo, valor) {
+            const politica = getPoliticaPrecos();
+            const isOrcamento = tipo === 'ORCAMENTO';
+            const semCampoValor = (politica === 'NAO') || isOrcamento;
+
+            if (politica === 'NAO') {
+                row.innerHTML = `
+                    <div class="col-span-7 border-r border-slate-200 dark:border-slate-800">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Cozinha planejada" class="prod-nome w-full px-3 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                    </div>
+                    <div class="col-span-4 px-3 py-2">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            Sem valor no chat
+                        </span>
+                    </div>
+                    <div class="col-span-1 flex justify-center">
+                        <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1" title="Remover linha">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            if (semCampoValor) {
+                row.innerHTML = `
+                    <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Projeto estrutural" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                    </div>
+                    <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
+                        <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
+                            <option value="FIXO">Valor / Faixa</option>
+                            <option value="ORCAMENTO" selected>Sob orçamento / análise</option>
+                        </select>
+                    </div>
+                    <div class="col-span-3 px-2.5 py-2">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            Orçamento / análise
+                        </span>
+                    </div>
+                    <div class="col-span-1 flex justify-center">
+                        <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1" title="Remover linha">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const placeholderValor = politica === 'FAIXA' ? 'Ex: A partir de R$ 90' : 'Ex: R$ 150,00';
+            row.innerHTML = `
+                <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
+                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Consulta padrão" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                </div>
+                <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
+                    <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
+                        <option value="FIXO" selected>Valor / Faixa</option>
+                        <option value="ORCAMENTO">Sob orçamento / análise</option>
+                    </select>
+                </div>
+                <div class="col-span-3">
+                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(valor)}" placeholder="${placeholderValor}" class="prod-valor w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                </div>
+                <div class="col-span-1 flex justify-center">
+                    <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1" title="Remover linha">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function syncRowFromDom(el) {
+            const row = el.closest('.produto-row');
+            const nomeEl = row.querySelector('.prod-nome');
+            const tipoEl = row.querySelector('.prod-tipo');
+            const valorEl = row.querySelector('.prod-valor');
+
+            if (nomeEl) row.dataset.nome = nomeEl.value;
+            if (tipoEl) row.dataset.tipo = tipoEl.value;
+            if (valorEl) row.dataset.valor = valorEl.value;
+
+            onFieldChange();
+        }
+
+        function handlePoliticaPrecosChange() {
+            const politica = getPoliticaPrecos();
+            const wrapper = document.getElementById('instrucao-sem-preco-wrapper');
+
+            if (politica === 'NAO') {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+
+            renderCatalogoHeader();
+
+            document.querySelectorAll('#produtos-table-body .produto-row').forEach(row => {
+                const nome = row.dataset.nome || '';
+                const tipo = row.dataset.tipo || 'FIXO';
+                const valor = row.dataset.valor || '';
+                renderProdutoRowContent(row, nome, tipo, valor);
+            });
+
+            lucide.createIcons();
+            onFieldChange();
+        }
+
+        function addProdutoRow(produto = '', tipo = 'FIXO', valor = '') {
+            const tbody = document.getElementById('produtos-table-body');
+            const row = document.createElement('div');
+            row.className = 'produto-row grid grid-cols-12 items-center';
+            row.dataset.nome = produto;
+            row.dataset.tipo = tipo;
+            row.dataset.valor = valor;
+
+            renderProdutoRowContent(row, produto, tipo, valor);
+            tbody.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function handleProdutoTipoChange(select) {
+            const row = select.closest('.produto-row');
+            const novoTipo = select.value;
+            row.dataset.tipo = novoTipo;
+
+            // Ao mudar para "Sob orçamento / análise", limpa valor para evitar engano
+            if (novoTipo === 'ORCAMENTO') {
+                row.dataset.valor = '';
+            }
+
+            const nome = row.dataset.nome || '';
+            const valor = row.dataset.valor || '';
+            renderProdutoRowContent(row, nome, novoTipo, valor);
+            lucide.createIcons();
+            onFieldChange();
+        }
+
+        function removerProdutoRow(btn) {
+            const tbody = document.getElementById('produtos-table-body');
+            btn.closest('.produto-row').remove();
+            if (tbody.children.length === 0) addProdutoRow();
+            onFieldChange();
+        }
+
+        function criarTagPersonalizada(containerId, className, valorInicial, checked = true) {
+            const container = document.getElementById(containerId);
+            const jaExiste = Array.from(container.querySelectorAll('input[type="checkbox"]'))
+                .some(cb => cb.value.toLowerCase() === valorInicial.toLowerCase());
+            if (jaExiste) return false;
+
+            const label = document.createElement('label');
+            label.className = `cursor-pointer ${className} inline-flex items-center`;
+            label.innerHTML = `
+                <input type="checkbox" value="${escapeAttr(valorInicial)}" onchange="onFieldChange()" class="peer sr-only" ${checked ? 'checked' : ''}>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                    ${escapeHtml(valorInicial)}
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); this.closest('label').remove(); onFieldChange();" class="hover:text-red-200 ml-0.5" title="Remover tag">×</button>
+                </span>
+            `;
+            container.appendChild(label);
+            return true;
+        }
+
+        function adicionarDadoPersonalizado(valorInicial = '', checked = true) {
+            const input = document.getElementById('novoDadoInput');
+            const texto = (valorInicial || input.value).trim();
+            if (!texto) return;
+
+            criarTagPersonalizada('dados-coletar-container', 'custom-dado-tag', texto, checked);
+            if (!valorInicial) {
+                input.value = '';
+                onFieldChange();
+            }
+        }
+
+        function adicionarPagamentoTag(valorInicial = '', checked = true) {
+            const input = document.getElementById('novaPagamentoInput');
+            const texto = (valorInicial || input.value).trim();
+            if (!texto) return;
+
+            criarTagPersonalizada('pagamento-tags-container', 'custom-pagamento-tag', texto, checked);
+            if (!valorInicial) {
+                input.value = '';
+                onFieldChange();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeAttr(str) {
+            return String(str || '').replace(/"/g, '&quot;');
+        }
+
+        function handleCnpjInput(input) {
+            let digits = input.value.replace(/\D/g, '').slice(0, 14);
+            digits = digits
+                .replace(/^(\d{2})(\d)/, '$1.$2')
+                .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+                .replace(/\.(\d{3})(\d)/, '.$1/$2')
+                .replace(/(\d{4})(\d)/, '$1-$2');
+            input.value = digits;
+
+            if (digits.replace(/\D/g, '').length === 14) {
+                buscarCNPJ();
+            }
+            saveToStorage();
+        }
+
+        async function buscarCNPJ() {
+            const cnpjLimpo = document.getElementById('cnpjInput').value.replace(/\D/g, '');
+            const statusEl = document.getElementById('cnpj-status');
+
+            if (cnpjLimpo.length !== 14) {
+                statusEl.className = 'text-xs text-amber-500';
+                statusEl.innerText = 'Digite os 14 dígitos do CNPJ';
+                return;
+            }
+
+            statusEl.className = 'text-xs text-slate-400';
+            statusEl.innerText = 'Buscando na Receita...';
+
+            try {
+                const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
+                if (!res.ok) throw new Error('CNPJ não encontrado');
+                const data = await res.json();
+
+                const nomeSugerido = data.nome_fantasia || data.razao_social || '';
+                if (nomeSugerido) document.getElementById('empresaNome').value = nomeSugerido;
+
+                const descAtual = document.getElementById('empresaDescricao').value.trim();
+                if (!descAtual && data.cnae_fiscal_descricao) {
+                    document.getElementById('empresaDescricao').value = data.cnae_fiscal_descricao;
+                }
+
+                if (data.cep) {
+                    const cepFormatado = data.cep.replace(/\D/g, '').replace(/^(\d{5})(\d)/, '$1-$2');
+                    document.getElementById('cepInput').value = cepFormatado;
+                }
+
+                if (data.numero) {
+                    document.getElementById('empresaNumero').value = `Nº ${data.numero}`;
+                }
+
+                const partesEndereco = [
+                    data.logradouro,
+                    data.bairro,
+                    data.municipio && data.uf ? `${data.municipio}/${data.uf}` : (data.municipio || data.uf)
+                ].filter(Boolean);
+
+                if (partesEndereco.length) {
+                    document.getElementById('empresaEndereco').value = partesEndereco.join(', ');
+                }
+
+                statusEl.className = 'text-xs text-emerald-500 font-medium';
+                statusEl.innerText = 'Dados carregados! Revise se necessário.';
+                updatePrompt();
+                saveToStorage();
+            } catch (err) {
+                statusEl.className = 'text-xs text-red-400';
+                statusEl.innerText = 'Não encontrado. Preencha manualmente.';
+            }
+        }
+
+        function handleCepInput(input) {
+            let digits = input.value.replace(/\D/g, '').slice(0, 8);
+            if (digits.length > 5) {
+                digits = digits.replace(/^(\d{5})(\d)/, '$1-$2');
+            }
+            input.value = digits;
+
+            if (digits.replace(/\D/g, '').length === 8) {
+                buscarCEP(digits.replace(/\D/g, ''));
+            }
+            saveToStorage();
+        }
+
+        async function buscarCEP(cepLimpo) {
+            const statusEl = document.getElementById('cep-status');
+            statusEl.className = 'text-[11px] text-slate-400';
+            statusEl.innerText = 'Buscando...';
+
+            try {
+                const res = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+                const data = await res.json();
+                if (data.erro) throw new Error('CEP não encontrado');
+
+                const partes = [
+                    data.logradouro,
+                    data.bairro,
+                    data.localidade && data.uf ? `${data.localidade}/${data.uf}` : data.localidade
+                ].filter(Boolean);
+
+                document.getElementById('empresaEndereco').value = partes.join(', ');
+                statusEl.className = 'text-[11px] text-emerald-500 font-medium';
+                statusEl.innerText = 'Endereço preenchido';
+                updatePrompt();
+                saveToStorage();
+            } catch (err) {
+                statusEl.className = 'text-[11px] text-red-400';
+                statusEl.innerText = 'CEP não localizado';
+            }
+        }
+
+        function addFaqItem(pergunta = '', resposta = '') {
+            const container = document.getElementById('faq-container');
+            const div = document.createElement('div');
+            div.className = 'faq-item p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg space-y-2 relative';
+            div.innerHTML = `
+                <button type="button" onclick="removerFaqItem(this)" class="absolute top-2 right-2 text-slate-400 hover:text-red-500" title="Remover">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(pergunta)}" placeholder="Pergunta: Ex: Vocês fazem orçamento sem compromisso?" class="faq-q w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500 pr-6">
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(resposta)}" placeholder="Resposta: Ex: Sim! Fazemos medição e orçamento sem compromisso." class="faq-a w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500">
+            `;
+            container.appendChild(div);
+            lucide.createIcons();
+        }
+
+        function removerFaqItem(btn) {
+            const container = document.getElementById('faq-container');
+            btn.closest('.faq-item').remove();
+            if (container.children.length === 0) addFaqItem();
+            onFieldChange();
+        }
+
+        function addGuardrailChip(texto) {
+            const textarea = document.getElementById('regrasProibicoes');
+            const atual = textarea.value.trim();
+            if (atual.includes(texto)) return;
+            textarea.value = atual ? `${atual}\n- ${texto}` : `- ${texto}`;
+            onFieldChange();
+        }
+
+        function montarEnderecoCompleto() {
+            const end = document.getElementById('empresaEndereco').value.trim();
+            const num = document.getElementById('empresaNumero').value.trim();
+            if (!end && !num) return "Atendimento online / Não informado";
+            if (end && num && !end.includes(num)) return `${end}, ${num}`;
+            return end || num;
+        }
+
+        function updatePrompt() {
+            const empresaNome = document.getElementById('empresaNome').value.trim() || "[Nome da Empresa]";
+            const agenteNome = document.getElementById('agenteNome').value.trim() || "Assistente Virtual";
+            const descricao = document.getElementById('empresaDescricao').value.trim() || "[Descrição dos serviços/produtos da empresa]";
+            const horario = document.getElementById('empresaHorario').value.trim() || "Não informado";
+            const endereco = montarEnderecoCompleto();
+
+            const tomVoz = document.querySelector('input[name="tomVoz"]:checked')?.value || "";
+            const identificacaoIA = document.getElementById('identificacaoIA').value;
+
+            const objetivoSelect = document.getElementById('objetivoPrincipal').value;
+            const objetivoCustom = document.getElementById('objetivoCustomTexto').value.trim();
+            const objetivo = objetivoSelect === 'CUSTOM'
+                ? (objetivoCustom || "[Descreva o objetivo personalizado acima]")
+                : objetivoSelect;
+
+            const saudacao = document.getElementById('saudacaoPadrao').value.trim();
+
+            const checkboxes = document.querySelectorAll('#dados-coletar-container input[type="checkbox"]:checked');
+            const dadosColetar = Array.from(checkboxes).map(cb => `- ${cb.value}`).join('\n') || "- Nenhum dado específico obrigatório";
+
+            const politicaPrecos = getPoliticaPrecos();
+            const instrucaoSemPreco = document.getElementById('instrucaoSemPreco').value.trim();
+            let regraPrecoTexto = "";
+            if (politicaPrecos === 'SIM') {
+                regraPrecoTexto = "Informe os valores cadastrados para itens com preço definido e indique orçamento/análise nos itens marcados como tal.";
+            } else if (politicaPrecos === 'FAIXA') {
+                regraPrecoTexto = "Informe apenas valores estimados ou 'a partir de' quando aplicável, e indique orçamento/análise para itens sob consulta.";
+            } else {
+                regraPrecoTexto = `NÃO informe valores ou preços no chat. ${instrucaoSemPreco || "Explique os detalhes do produto/serviço e conduza o cliente para orçamento ou atendimento com a equipe."}`;
+            }
+
+            const produtoRows = document.querySelectorAll('#produtos-table-body .produto-row');
+            let listaProdutos = "";
+            produtoRows.forEach(row => {
+                const nome = (row.dataset.nome || '').trim();
+                const tipo = row.dataset.tipo || 'FIXO';
+                const valor = (row.dataset.valor || '').trim();
+
+                if (nome || valor) {
+                    const itemNome = nome || '[Item]';
+                    if (politicaPrecos === 'NAO') {
+                        listaProdutos += `- **${itemNome}** (não divulgar valor no atendimento)\n`;
+                    } else if (tipo === 'ORCAMENTO') {
+                        listaProdutos += `- **${itemNome}:** Somente mediante orçamento ou análise\n`;
+                    } else {
+                        listaProdutos += `- **${itemNome}:** ${valor || 'Sob consulta'}\n`;
+                    }
+                }
+            });
+            if (!listaProdutos) listaProdutos = "- Consulte nossa equipe para informações sobre produtos e serviços.\n";
+
+            const pagamentosChecked = Array.from(document.querySelectorAll('#pagamento-tags-container input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+            const formasPagamentoTexto = pagamentosChecked.length > 0 ? pagamentosChecked.join(', ') : "";
+
+            const regrasComerciais = document.getElementById('regrasComerciais').value.trim();
+
+            let extrasCatalogo = "";
+            if (formasPagamentoTexto) extrasCatalogo += `\n- **Formas de pagamento:** ${formasPagamentoTexto}`;
+            if (regrasComerciais) extrasCatalogo += `\n- **Condições e diferenciais:** ${regrasComerciais}`;
+
+            const faqItems = document.querySelectorAll('.faq-item');
+            let faqTexto = "";
+            faqItems.forEach((item) => {
+                const q = item.querySelector('.faq-q').value.trim();
+                const a = item.querySelector('.faq-a').value.trim();
+                if (q || a) {
+                    faqTexto += `P: ${q || '[Pergunta]'}\nR: ${a || '[Resposta]'}\n\n`;
+                }
+            });
+            if (!faqTexto) faqTexto = "Nenhuma dúvida frequente cadastrada ainda.\n";
+
+            const transbordo = document.getElementById('regrasTransbordo').value.trim() || "- Sempre que o cliente solicitar falar com um humano ou tiver uma dúvida fora da base de conhecimento.";
+            const proibicoes = document.getElementById('regrasProibicoes').value.trim() || "- Nunca inventar informações, preços ou prazos que não estejam explicitamente neste prompt.";
+
+            const promptFinal = `# PAPEL E IDENTIDADE
+Você é ${agenteNome}, responsável pelo atendimento inicial via WhatsApp da empresa **${empresaNome}**.
+Sobre a empresa: ${descricao}
+
+# INFORMAÇÕES GERAIS
+- **Horário de funcionamento:** ${horario}
+- **Localização:** ${endereco}
+
+# TOM DE VOZ E COMPORTAMENTO
+- ${tomVoz}
+- ${identificacaoIA}
+- Como você está no WhatsApp, envie mensagens curtas, bem divididas em parágrafos e fáceis de ler na tela do celular. Evite textos longos.
+- Faça apenas uma pergunta por vez para não confundir o cliente.
+
+# OBJETIVO DO ATENDIMENTO
+Seu objetivo principal é: **${objetivo}**
+${saudacao ? `\nUse como base para iniciar a conversa: "${saudacao}"` : ''}
+
+# DADOS A COLETAR DO CLIENTE
+Durante a conversa, de forma natural, busque coletar as seguintes informações:
+${dadosColetar}
+
+# PRODUTOS, SERVIÇOS E POLÍTICA DE VALORES
+- **Regra sobre preços:** ${regraPrecoTexto}
+
+**Catálogo cadastrado:**
+${listaProdutos.trim()}${extrasCatalogo}
+
+# PERGUNTAS FREQUENTES (FAQ)
+${faqTexto.trim()}
+
+# REGRAS CRÍTICAS E PROIBIÇÕES (GUARDRAILS)
+${proibicoes}
+
+# QUANDO TRANSFERIR PARA UM HUMANO
+Interrompa o atendimento automático e transfira imediatamente para a equipe humana nas seguintes situações:
+${transbordo}`;
+
+            document.getElementById('prompt-output').textContent = promptFinal;
+        }
+
+        function onFieldChange() {
+            updatePrompt();
+            saveToStorage();
+        }
+
+        function coletarTagsDoContainer(containerId, customClass) {
+            return Array.from(document.querySelectorAll(`#${containerId} label`)).map(label => {
+                const cb = label.querySelector('input[type="checkbox"]');
+                return {
+                    value: cb.value,
+                    checked: cb.checked,
+                    custom: label.classList.contains(customClass)
+                };
+            });
+        }
+
+        function restaurarTagsNoContainer(containerId, customClass, listaSalva, addCustomFn) {
+            if (!Array.isArray(listaSalva)) return;
+            const container = document.getElementById(containerId);
+            listaSalva.forEach(item => {
+                if (item.custom) {
+                    addCustomFn(item.value, item.checked);
+                } else {
+                    const cb = Array.from(container.querySelectorAll('input[type="checkbox"]'))
+                        .find(el => el.value === item.value);
+                    if (cb) cb.checked = item.checked;
+                }
+            });
+        }
+
+        function saveToStorage() {
+            const faqs = Array.from(document.querySelectorAll('.faq-item')).map(item => ({
+                q: item.querySelector('.faq-q').value,
+                a: item.querySelector('.faq-a').value
+            }));
+
+            const produtos = Array.from(document.querySelectorAll('#produtos-table-body .produto-row')).map(row => ({
+                nome: row.dataset.nome || '',
+                tipo: row.dataset.tipo || 'FIXO',
+                valor: row.dataset.valor || ''
+            }));
+
+            const payload = {
+                cnpjInput: document.getElementById('cnpjInput').value,
+                empresaNome: document.getElementById('empresaNome').value,
+                agenteNome: document.getElementById('agenteNome').value,
+                empresaDescricao: document.getElementById('empresaDescricao').value,
+                empresaHorario: document.getElementById('empresaHorario').value,
+                cepInput: document.getElementById('cepInput').value,
+                empresaNumero: document.getElementById('empresaNumero').value,
+                empresaEndereco: document.getElementById('empresaEndereco').value,
+                tomVoz: document.querySelector('input[name="tomVoz"]:checked')?.value,
+                identificacaoIA: document.getElementById('identificacaoIA').value,
+                objetivoPrincipal: document.getElementById('objetivoPrincipal').value,
+                objetivoCustomTexto: document.getElementById('objetivoCustomTexto').value,
+                saudacaoPadrao: document.getElementById('saudacaoPadrao').value,
+                politicaPrecos: getPoliticaPrecos(),
+                instrucaoSemPreco: document.getElementById('instrucaoSemPreco').value,
+                regrasComerciais: document.getElementById('regrasComerciais').value,
+                regrasTransbordo: document.getElementById('regrasTransbordo').value,
+                regrasProibicoes: document.getElementById('regrasProibicoes').value,
+                produtos,
+                faqs,
+                allChecks: coletarTagsDoContainer('dados-coletar-container', 'custom-dado-tag'),
+                pagamentoChecks: coletarTagsDoContainer('pagamento-tags-container', 'custom-pagamento-tag')
+            };
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            document.getElementById('save-status').classList.remove('hidden');
+        }
+
+        function loadFromStorage() {
+            renderCatalogoHeader();
+
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                addProdutoRow();
+                addProdutoRow();
+                addFaqItem();
+                return;
+            }
+            try {
+                const data = JSON.parse(raw);
+                const fields = [
+                    'cnpjInput', 'empresaNome', 'agenteNome', 'empresaDescricao',
+                    'empresaHorario', 'cepInput', 'empresaNumero', 'empresaEndereco',
+                    'identificacaoIA', 'objetivoPrincipal', 'objetivoCustomTexto',
+                    'saudacaoPadrao', 'instrucaoSemPreco', 'regrasComerciais',
+                    'regrasTransbordo', 'regrasProibicoes'
+                ];
+                fields.forEach(id => {
+                    if (data[id] !== undefined && document.getElementById(id)) {
+                        document.getElementById(id).value = data[id];
+                    }
+                });
+
+                if (data.objetivoPrincipal === 'CUSTOM') {
+                    document.getElementById('objetivo-custom-wrapper').classList.remove('hidden');
+                }
+
+                if (data.tomVoz) {
+                    const radio = document.querySelector(`input[name="tomVoz"][value="${CSS.escape(data.tomVoz)}"]`);
+                    if (radio) radio.checked = true;
+                }
+
+                if (data.politicaPrecos) {
+                    const radioPreco = document.querySelector(`input[name="politicaPrecos"][value="${CSS.escape(data.politicaPrecos)}"]`);
+                    if (radioPreco) radioPreco.checked = true;
+                }
+
+                restaurarTagsNoContainer('dados-coletar-container', 'custom-dado-tag', data.allChecks, adicionarDadoPersonalizado);
+                restaurarTagsNoContainer('pagamento-tags-container', 'custom-pagamento-tag', data.pagamentoChecks, adicionarPagamentoTag);
+
+                const tbody = document.getElementById('produtos-table-body');
+                tbody.innerHTML = '';
+                if (Array.isArray(data.produtos) && data.produtos.length > 0) {
+                    data.produtos.forEach(p => addProdutoRow(p.nome, p.tipo || 'FIXO', p.valor));
+                } else {
+                    addProdutoRow();
+                    addProdutoRow();
+                }
+
+                handlePoliticaPrecosChange();
+
+                const faqContainer = document.getElementById('faq-container');
+                faqContainer.innerHTML = '';
+                if (Array.isArray(data.faqs) && data.faqs.length > 0) {
+                    data.faqs.forEach(f => addFaqItem(f.q, f.a));
+                } else {
+                    addFaqItem();
+                }
+            } catch (e) {
+                console.warn('Erro ao restaurar rascunho:', e);
+                addProdutoRow();
+                addFaqItem();
+            }
+        }
+
+        function copyPrompt() {
+            const text = document.getElementById('prompt-output').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const copyText = document.getElementById('copy-text');
+                copyText.innerText = "Copiado!";
+                setTimeout(() => { copyText.innerText = "Copiar Prompt"; }, 2000);
+            });
+        }
+
+        function downloadPrompt() {
+            const text = document.getElementById('prompt-output').textContent;
+            const nomeEmpresa = (document.getElementById('empresaNome').value.trim() || 'agente-ia')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-');
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `prompt-${nomeEmpresa}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function resetForm() {
+            if (confirm("Tem certeza que deseja limpar todas as respostas?")) {
+                localStorage.removeItem(STORAGE_KEY);
+                document.querySelectorAll('input[type="text"], textarea').forEach(el => el.value = '');
+                document.querySelectorAll('.custom-dado-tag, .custom-pagamento-tag').forEach(el => el.remove());
+                document.getElementById('objetivoPrincipal').selectedIndex = 0;
+                document.getElementById('objetivo-custom-wrapper').classList.add('hidden');
+                document.querySelector('input[name="politicaPrecos"][value="SIM"]').checked = true;
+                handlePoliticaPrecosChange();
+                document.getElementById('cnpj-status').innerText = '';
+                document.getElementById('cep-status').innerText = '';
+                document.getElementById('produtos-table-body').innerHTML = '';
+                addProdutoRow();
+                addProdutoRow();
+                document.getElementById('faq-container').innerHTML = '';
+                addFaqItem();
+                updatePrompt();
+            }
+        }
+
+        initTheme();
+        loadFromStorage();
+        updatePrompt();
+    </script>
+</body>
+</html>
