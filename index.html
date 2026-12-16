@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerador de Prompt IA - WhatsApp</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 16v-5'/%3E%3Cpath d='M26 11h12'/%3E%3Crect x='16' y='20' width='32' height='26' rx='6'/%3E%3Cline x1='11' y1='33' x2='16' y2='33'/%3E%3Cline x1='48' y1='33' x2='53' y2='33'/%3E%3Cline x1='27' y1='30' x2='27' y2='36'/%3E%3Cline x1='37' y1='30' x2='37' y2='36'/%3E%3C/g%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -34,8 +35,13 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">Onboarding inteligente para atendimento WhatsApp</p>
             </div>
         </div>
-        <div class="flex items-center gap-3 sm:gap-4">
-            <span id="save-status" class="hidden md:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium">Salvo automaticamente</span>
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <span id="save-status" class="hidden md:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium mr-1">Salvo automaticamente</span>
+
+            <!-- Botão Importar Prompt -->
+            <button type="button" onclick="openImportModal()" class="px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold flex items-center gap-1.5 transition" title="Importar um prompt existente para editar">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> <span>Importar Prompt</span>
+            </button>
 
             <!-- Botão Tema Claro/Escuro -->
             <button type="button" onclick="toggleTheme()" id="btn-theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Alternar tema">
@@ -87,23 +93,23 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Empresa *</label>
-                            <input type="text" id="empresaNome" oninput="onFieldChange()" placeholder="Ex: Meu Lar Móveis Planejados" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <input type="text" id="empresaNome" oninput="onFieldChange()" placeholder="Ex: Empresa Exemplo Ltda." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome do Assistente Virtual</label>
-                            <input type="text" id="agenteNome" oninput="onFieldChange()" placeholder="Ex: Lucio, Maya, Assistente Virtual" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <input type="text" id="agenteNome" oninput="onFieldChange()" placeholder="Ex: Maya, Max, Assistente Virtual" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">O que a empresa faz/vende? (Resumo) *</label>
-                        <textarea id="empresaDescricao" oninput="onFieldChange()" rows="3" placeholder="Ex: Móveis planejados sob medida para cozinhas, quartos e salas." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                        <textarea id="empresaDescricao" oninput="onFieldChange()" rows="3" placeholder="Ex: Descreva os principais produtos, serviços e diferenciais da sua empresa." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Horário de Atendimento</label>
-                            <input type="text" id="empresaHorario" oninput="onFieldChange()" placeholder="Ex: 08:00 às 18:00" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <input type="text" id="empresaHorario" oninput="onFieldChange()" placeholder="Ex: Seg a Sex das 08h às 18h" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                         <div>
                             <div class="flex items-center justify-between mb-1">
@@ -114,7 +120,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número / Compl.</label>
-                            <input type="text" id="empresaNumero" oninput="onFieldChange()" placeholder="Ex: Nº 1743" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                            <input type="text" id="empresaNumero" oninput="onFieldChange()" placeholder="Ex: Nº 100 - Sala 2" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                     </div>
 
@@ -227,7 +233,7 @@
                         </div>
 
                         <div class="flex gap-2 pt-1">
-                            <input type="text" id="novoDadoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarDadoPersonalizado();}" placeholder="Adicionar outra informação (ex: Nome do pet, Placa do veículo, Ambiente...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                            <input type="text" id="novoDadoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarDadoPersonalizado();}" placeholder="Adicionar outra informação (ex: Nome do pet, Placa do veículo, Área de interesse...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                             <button type="button" onclick="adicionarDadoPersonalizado()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
                             </button>
@@ -236,7 +242,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Mensagem de Saudação Padrão (Opcional)</label>
-                        <input type="text" id="saudacaoPadrao" oninput="onFieldChange()" placeholder="Ex: Olá! Tudo bem? Sou o Lucio, da Meu Lar. Como posso ajudar hoje?" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+                        <input type="text" id="saudacaoPadrao" oninput="onFieldChange()" placeholder="Ex: Olá! Tudo bem? Sou a Maya, da Empresa Exemplo. Como posso ajudar hoje?" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                     </div>
                 </div>
 
@@ -273,7 +279,7 @@
                         </div>
 
                         <div id="instrucao-sem-preco-wrapper" class="hidden pt-1">
-                            <input type="text" id="instrucaoSemPreco" oninput="onFieldChange()" placeholder="Como responder quando pedirem preço? Ex: Explicar que cada projeto é sob medida e agendar medição gratuita." class="w-full px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500">
+                            <input type="text" id="instrucaoSemPreco" oninput="onFieldChange()" placeholder="Como responder quando pedirem preço? Ex: Explicar que o valor depende da avaliação e agendar atendimento." class="w-full px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500">
                         </div>
                     </div>
 
@@ -335,7 +341,7 @@
                         </div>
 
                         <div class="flex gap-2 pt-1">
-                            <input type="text" id="novaPagamentoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarPagamentoTag();}" placeholder="Adicionar forma de pagamento ou convênio (ex: 10x sem juros, Unimed, Crediário...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                            <input type="text" id="novaPagamentoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarPagamentoTag();}" placeholder="Adicionar forma de pagamento ou convênio (ex: 10x sem juros, Convênio X...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                             <button type="button" onclick="adicionarPagamentoTag()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
                             </button>
@@ -345,7 +351,7 @@
                     <!-- 4. Diferenciais / Regras Comerciais -->
                     <div>
                         <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Diferenciais / Regras Comerciais (Opcional)</label>
-                        <input type="text" id="regrasComerciais" oninput="onFieldChange()" placeholder="Ex: Orçamento sem compromisso, entrega em toda região" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                        <input type="text" id="regrasComerciais" oninput="onFieldChange()" placeholder="Ex: Atendimento rápido, garantia inclusa, entrega em toda região" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                     </div>
 
                     <!-- 5. Perguntas Frequentes (FAQ) -->
@@ -420,10 +426,54 @@
 
     </main>
 
+    <!-- MODAL DE IMPORTAÇÃO DE PROMPT -->
+    <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                        <i data-lucide="file-up" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white">Importar Prompt para Edição</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Cole um prompt existente ou envie um arquivo .txt para preencher os campos automaticamente.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+                <span class="text-xs text-slate-600 dark:text-slate-300">Tem o arquivo <strong>.txt</strong> salvo no computador?</span>
+                <label class="cursor-pointer px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-emerald-500 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition">
+                    <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-600"></i> Escolher arquivo .TXT
+                    <input type="file" id="importFileInput" accept=".txt,.md,text/plain" onchange="handleImportFile(event)" class="hidden">
+                </label>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Ou cole o conteúdo do prompt abaixo:</label>
+                <textarea id="importTextarea" rows="10" placeholder="# PAPEL E IDENTIDADE&#10;Você é Maya, responsável pelo atendimento inicial via WhatsApp da empresa **Empresa Exemplo**..." class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-mono leading-relaxed"></textarea>
+            </div>
+
+            <div id="import-feedback" class="hidden text-xs px-3 py-2 rounded-lg"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="closeImportModal()" class="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition">
+                    Cancelar
+                </button>
+                <button type="button" onclick="processarImportacao()" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Carregar no Formulário
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         lucide.createIcons();
 
-        const STORAGE_KEY = 'configurador_agente_ia_v5';
+        const STORAGE_KEY = 'configurador_agente_ia_v6';
         const THEME_KEY = 'configurador_agente_ia_theme';
         let currentStep = 1;
         const totalSteps = 5;
@@ -464,12 +514,10 @@
             }
         }
 
-        function changeStep(direction) {
-            const nextStep = currentStep + direction;
-            if (nextStep < 1 || nextStep > totalSteps) return;
-
+        function goToStep(stepNumber) {
+            if (stepNumber < 1 || stepNumber > totalSteps) return;
             document.getElementById(`step-${currentStep}`).classList.remove('active');
-            currentStep = nextStep;
+            currentStep = stepNumber;
             document.getElementById(`step-${currentStep}`).classList.add('active');
 
             const percent = (currentStep / totalSteps) * 100;
@@ -487,6 +535,10 @@
                 btnNext.onclick = () => changeStep(1);
             }
             lucide.createIcons();
+        }
+
+        function changeStep(direction) {
+            goToStep(currentStep + direction);
         }
 
         function handleObjetivoChange() {
@@ -537,7 +589,7 @@
             if (politica === 'NAO') {
                 row.innerHTML = `
                     <div class="col-span-7 border-r border-slate-200 dark:border-slate-800">
-                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Cozinha planejada" class="prod-nome w-full px-3 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Serviço ou produto" class="prod-nome w-full px-3 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
                     </div>
                     <div class="col-span-4 px-3 py-2">
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
@@ -556,7 +608,7 @@
             if (semCampoValor) {
                 row.innerHTML = `
                     <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
-                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Projeto estrutural" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Projeto personalizado" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
                     </div>
                     <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
                         <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
@@ -581,7 +633,7 @@
             const placeholderValor = politica === 'FAIXA' ? 'Ex: A partir de R$ 90' : 'Ex: R$ 150,00';
             row.innerHTML = `
                 <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
-                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Consulta padrão" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
+                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Atendimento padrão" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none focus:bg-emerald-50/40 dark:focus:bg-emerald-950/20">
                 </div>
                 <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
                     <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
@@ -654,7 +706,6 @@
             const novoTipo = select.value;
             row.dataset.tipo = novoTipo;
 
-            // Ao mudar para "Sob orçamento / análise", limpa valor para evitar engano
             if (novoTipo === 'ORCAMENTO') {
                 row.dataset.valor = '';
             }
@@ -845,8 +896,8 @@
                 <button type="button" onclick="removerFaqItem(this)" class="absolute top-2 right-2 text-slate-400 hover:text-red-500" title="Remover">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
-                <input type="text" oninput="onFieldChange()" value="${escapeAttr(pergunta)}" placeholder="Pergunta: Ex: Vocês fazem orçamento sem compromisso?" class="faq-q w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500 pr-6">
-                <input type="text" oninput="onFieldChange()" value="${escapeAttr(resposta)}" placeholder="Resposta: Ex: Sim! Fazemos medição e orçamento sem compromisso." class="faq-a w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500">
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(pergunta)}" placeholder="Pergunta: Ex: Qual o prazo médio de atendimento?" class="faq-q w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500 pr-6">
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(resposta)}" placeholder="Resposta: Ex: Atendemos no mesmo dia mediante agendamento." class="faq-a w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none focus:border-emerald-500">
             `;
             container.appendChild(div);
             lucide.createIcons();
@@ -1128,6 +1179,316 @@ ${transbordo}`;
                 addProdutoRow();
                 addFaqItem();
             }
+        }
+
+        // ==========================================
+        // IMPORTAÇÃO DE PROMPT EXISTENTE PARA EDIÇÃO
+        // ==========================================
+        function openImportModal() {
+            const modal = document.getElementById('import-modal');
+            const feedback = document.getElementById('import-feedback');
+            feedback.classList.add('hidden');
+            modal.classList.remove('hidden');
+            document.getElementById('importTextarea').focus();
+            lucide.createIcons();
+        }
+
+        function closeImportModal() {
+            document.getElementById('import-modal').classList.add('hidden');
+            document.getElementById('importFileInput').value = '';
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('importTextarea').value = e.target?.result || '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function extrairSecoesPrompt(texto) {
+            const linhas = texto.replace(/\r\n/g, '\n').split('\n');
+            const secoes = {};
+            let secaoAtual = '_INICIO';
+            secoes[secaoAtual] = [];
+
+            for (const linha of linhas) {
+                const matchHeader = linha.match(/^#{1,3}\s+(.+)$/);
+                if (matchHeader) {
+                    secaoAtual = matchHeader[1].trim().toUpperCase();
+                    if (!secoes[secaoAtual]) secoes[secaoAtual] = [];
+                } else {
+                    secoes[secaoAtual].push(linha);
+                }
+            }
+
+            const resultado = {};
+            for (const [k, v] of Object.entries(secoes)) {
+                resultado[k] = v.join('\n').trim();
+            }
+            return resultado;
+        }
+
+        function buscarSecao(secoes, palavrasChave) {
+            for (const [titulo, conteudo] of Object.entries(secoes)) {
+                if (palavrasChave.some(p => titulo.includes(p))) {
+                    return conteudo;
+                }
+            }
+            return '';
+        }
+
+        function processarImportacao() {
+            const rawText = document.getElementById('importTextarea').value.trim();
+            const feedback = document.getElementById('import-feedback');
+
+            if (!rawText) {
+                feedback.className = 'text-xs px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800';
+                feedback.innerText = 'Cole o texto do prompt ou selecione um arquivo .txt antes de carregar.';
+                feedback.classList.remove('hidden');
+                return;
+            }
+
+            // Limpa estado anterior sem pedir confirmação
+            localStorage.removeItem(STORAGE_KEY);
+            document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+                if (el.id !== 'importTextarea') el.value = '';
+            });
+            document.querySelectorAll('.custom-dado-tag, .custom-pagamento-tag').forEach(el => el.remove());
+            document.querySelectorAll('#dados-coletar-container input[type="checkbox"], #pagamento-tags-container input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+            const secoes = extrairSecoesPrompt(rawText);
+
+            // 1. Papel e Identidade
+            const secIdentidade = buscarSecao(secoes, ['PAPEL', 'IDENTIDADE']) || secoes._INICIO || '';
+            const matchPapel = secIdentidade.match(/Você é\s+(.+?),\s*responsável pelo atendimento inicial via WhatsApp da empresa\s+\*\*(.+?)\*\*/i);
+            if (matchPapel) {
+                const agente = matchPapel[1].trim();
+                const empresa = matchPapel[2].trim();
+                document.getElementById('agenteNome').value = agente === 'Assistente Virtual' ? '' : agente;
+                document.getElementById('empresaNome').value = empresa === '[Nome da Empresa]' ? '' : empresa;
+            } else {
+                const matchEmpresaBold = secIdentidade.match(/\*\*(.+?)\*\*/);
+                if (matchEmpresaBold) document.getElementById('empresaNome').value = matchEmpresaBold[1].trim();
+            }
+
+            const matchSobre = secIdentidade.match(/Sobre a empresa:\s*(.+)/i);
+            if (matchSobre) {
+                const desc = matchSobre[1].trim();
+                document.getElementById('empresaDescricao').value = desc.startsWith('[Descrição') ? '' : desc;
+            } else if (!matchPapel && secIdentidade) {
+                document.getElementById('empresaDescricao').value = secIdentidade;
+            }
+
+            // 2. Informações Gerais
+            const secInfo = buscarSecao(secoes, ['INFORMAÇÕES GERAIS', 'INFORMACOES GERAIS']);
+            const matchHorario = secInfo.match(/\*\*Horário de funcionamento:\*\*\s*(.+)/i);
+            if (matchHorario) {
+                const h = matchHorario[1].trim();
+                document.getElementById('empresaHorario').value = h === 'Não informado' ? '' : h;
+            }
+
+            const matchLocal = secInfo.match(/\*\*Localização:\*\*\s*(.+)/i);
+            if (matchLocal) {
+                const loc = matchLocal[1].trim();
+                if (loc !== 'Atendimento online / Não informado') {
+                    const matchNum = loc.match(/,\s*(Nº\s*[^,]+|nº\s*[^,]+|\d+.*)$/i);
+                    if (matchNum) {
+                        document.getElementById('empresaNumero').value = matchNum[1].trim();
+                        document.getElementById('empresaEndereco').value = loc.slice(0, matchNum.index).trim();
+                    } else {
+                        document.getElementById('empresaEndereco').value = loc;
+                    }
+                }
+            }
+
+            // 3. Tom de Voz e Identificação como IA
+            const secTom = buscarSecao(secoes, ['TOM DE VOZ', 'COMPORTAMENTO']);
+            if (secTom) {
+                document.querySelectorAll('input[name="tomVoz"]').forEach(radio => {
+                    if (secTom.includes(radio.value) || secTom.toLowerCase().includes(radio.value.slice(0, 20).toLowerCase())) {
+                        radio.checked = true;
+                    }
+                });
+
+                const selectIA = document.getElementById('identificacaoIA');
+                for (const opt of selectIA.options) {
+                    if (secTom.includes(opt.value) || secTom.toLowerCase().includes(opt.value.slice(0, 28).toLowerCase())) {
+                        selectIA.value = opt.value;
+                        break;
+                    }
+                }
+            }
+
+            // 4. Objetivo e Saudação
+            const secObjetivo = buscarSecao(secoes, ['OBJETIVO']);
+            if (secObjetivo) {
+                const matchObj = secObjetivo.match(/Seu objetivo principal é:\s*\*\*(.+?)\*\*/s);
+                const objTexto = matchObj ? matchObj[1].trim() : secObjetivo.split('\n')[0].trim();
+                const selectObj = document.getElementById('objetivoPrincipal');
+                let encontrouPredefinido = false;
+
+                for (const opt of selectObj.options) {
+                    if (opt.value !== 'CUSTOM' && opt.value === objTexto) {
+                        selectObj.value = opt.value;
+                        document.getElementById('objetivo-custom-wrapper').classList.add('hidden');
+                        encontrouPredefinido = true;
+                        break;
+                    }
+                }
+
+                if (!encontrouPredefinido && objTexto && !objTexto.startsWith('[Descreva')) {
+                    selectObj.value = 'CUSTOM';
+                    document.getElementById('objetivo-custom-wrapper').classList.remove('hidden');
+                    document.getElementById('objetivoCustomTexto').value = objTexto;
+                }
+
+                const matchSaudacao = secObjetivo.match(/Use como base para iniciar a conversa:\s*"(.+?)"/s);
+                if (matchSaudacao) {
+                    document.getElementById('saudacaoPadrao').value = matchSaudacao[1].trim();
+                }
+            }
+
+            // 5. Dados a Coletar
+            const secDados = buscarSecao(secoes, ['DADOS A COLETAR']);
+            if (secDados) {
+                const linhasDados = secDados.split('\n')
+                    .map(l => l.trim())
+                    .filter(l => l.startsWith('- ') && !l.includes('Nenhum dado específico'));
+
+                const containerDados = document.getElementById('dados-coletar-container');
+                linhasDados.forEach(linha => {
+                    const dado = linha.replace(/^-\s*/, '').trim();
+                    if (!dado) return;
+                    const existente = Array.from(containerDados.querySelectorAll('input[type="checkbox"]'))
+                        .find(cb => cb.value.toLowerCase() === dado.toLowerCase());
+                    if (existente) {
+                        existente.checked = true;
+                    } else {
+                        adicionarDadoPersonalizado(dado, true);
+                    }
+                });
+            }
+
+            // 6. Produtos, Política de Preços e Pagamento
+            const secProdutos = buscarSecao(secoes, ['PRODUTOS', 'POLÍTICA DE VALORES', 'CATALOGO', 'CATÁLOGO']);
+            const tbody = document.getElementById('produtos-table-body');
+            tbody.innerHTML = '';
+
+            if (secProdutos) {
+                if (secProdutos.includes('NÃO informe valores ou preços no chat')) {
+                    document.querySelector('input[name="politicaPrecos"][value="NAO"]').checked = true;
+                    const matchInstrucao = secProdutos.match(/NÃO informe valores ou preços no chat\.\s*(.+)/);
+                    if (matchInstrucao) {
+                        document.getElementById('instrucaoSemPreco').value = matchInstrucao[1].trim();
+                    }
+                } else if (secProdutos.includes("apenas valores estimados ou 'a partir de'")) {
+                    document.querySelector('input[name="politicaPrecos"][value="FAIXA"]').checked = true;
+                } else {
+                    document.querySelector('input[name="politicaPrecos"][value="SIM"]').checked = true;
+                }
+
+                const linhasProd = secProdutos.split('\n').map(l => l.trim());
+                let adicionouProduto = false;
+
+                for (const linha of linhasProd) {
+                    if (linha.startsWith('- **Regra sobre preços:**')) continue;
+                    if (linha.startsWith('- **Formas de pagamento:**')) {
+                        const pags = linha.replace(/^- \*\*Formas de pagamento:\*\*\s*/i, '')
+                            .split(',')
+                            .map(s => s.trim())
+                            .filter(Boolean);
+                        const containerPag = document.getElementById('pagamento-tags-container');
+                        pags.forEach(p => {
+                            const existente = Array.from(containerPag.querySelectorAll('input[type="checkbox"]'))
+                                .find(cb => cb.value.toLowerCase() === p.toLowerCase());
+                            if (existente) {
+                                existente.checked = true;
+                            } else {
+                                adicionarPagamentoTag(p, true);
+                            }
+                        });
+                        continue;
+                    }
+                    if (linha.startsWith('- **Condições e diferenciais:**')) {
+                        document.getElementById('regrasComerciais').value = linha.replace(/^- \*\*Condições e diferenciais:\*\*\s*/i, '').trim();
+                        continue;
+                    }
+
+                    // Item com valor/orçamento: - **Nome:** Valor
+                    const matchItemComValor = linha.match(/^- \*\*(.+?):\*\*\s*(.+)$/);
+                    if (matchItemComValor) {
+                        const nomeItem = matchItemComValor[1].trim();
+                        const valorItem = matchItemComValor[2].trim();
+                        if (valorItem.toLowerCase().includes('somente mediante orçamento')) {
+                            addProdutoRow(nomeItem, 'ORCAMENTO', '');
+                        } else {
+                            addProdutoRow(nomeItem, 'FIXO', valorItem === 'Sob consulta' ? '' : valorItem);
+                        }
+                        adicionouProduto = true;
+                        continue;
+                    }
+
+                    // Item sem valor: - **Nome** (não divulgar valor no atendimento)
+                    const matchItemSemValor = linha.match(/^- \*\*(.+?)\*\*/);
+                    if (matchItemSemValor && !linha.includes('Consulte nossa equipe')) {
+                        addProdutoRow(matchItemSemValor[1].trim(), 'FIXO', '');
+                        adicionouProduto = true;
+                    }
+                }
+
+                if (!adicionouProduto) {
+                    addProdutoRow();
+                    addProdutoRow();
+                }
+            } else {
+                addProdutoRow();
+                addProdutoRow();
+            }
+
+            handlePoliticaPrecosChange();
+
+            // 7. FAQ
+            const secFaq = buscarSecao(secoes, ['PERGUNTAS FREQUENTES', 'FAQ']);
+            const faqContainer = document.getElementById('faq-container');
+            faqContainer.innerHTML = '';
+
+            if (secFaq && !secFaq.includes('Nenhuma dúvida frequente cadastrada')) {
+                const blocosFaq = secFaq.split(/\n(?=P:\s)/);
+                let adicionouFaq = false;
+                blocosFaq.forEach(bloco => {
+                    const matchQ = bloco.match(/^P:\s*(.+)/m);
+                    const matchA = bloco.match(/^R:\s*(.+)/m);
+                    if (matchQ || matchA) {
+                        const q = matchQ ? matchQ[1].trim() : '';
+                        const a = matchA ? matchA[1].trim() : '';
+                        addFaqItem(q === '[Pergunta]' ? '' : q, a === '[Resposta]' ? '' : a);
+                        adicionouFaq = true;
+                    }
+                });
+                if (!adicionouFaq) addFaqItem();
+            } else {
+                addFaqItem();
+            }
+
+            // 8. Guardrails e Transbordo
+            const secProib = buscarSecao(secoes, ['REGRAS CRÍTICAS', 'PROIBIÇÕES', 'PROIBICOES', 'GUARDRAILS']);
+            if (secProib) {
+                document.getElementById('regrasProibicoes').value = secProib;
+            }
+
+            const secTransbordo = buscarSecao(secoes, ['TRANSFERIR', 'TRANSBORDO']);
+            if (secTransbordo) {
+                const limpo = secTransbordo.replace(/^Interrompa o atendimento automático e transfira imediatamente para a equipe humana nas seguintes situações:\s*/i, '').trim();
+                document.getElementById('regrasTransbordo').value = limpo;
+            }
+
+            updatePrompt();
+            saveToStorage();
+            goToStep(1);
+            closeImportModal();
         }
 
         function copyPrompt() {
