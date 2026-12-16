@@ -3,35 +3,135 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Prompt IA - WhatsApp</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 16v-5'/%3E%3Cpath d='M26 11h12'/%3E%3Crect x='16' y='20' width='32' height='26' rx='6'/%3E%3Cline x1='11' y1='33' x2='16' y2='33'/%3E%3Cline x1='48' y1='33' x2='53' y2='33'/%3E%3Cline x1='27' y1='30' x2='27' y2='36'/%3E%3Cline x1='37' y1='30' x2='37' y2='36'/%3E%3C/g%3E%3C/svg%3E">
+    <title>Configurador de Agente IA | Gerador de Prompt para WhatsApp</title>
+    <meta name="description" content="Monte em 5 etapas o prompt do seu agente de IA para atendimento no WhatsApp, com prévia em tempo real.">
+    <meta name="theme-color" content="#0B0B0A">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230B0B0A'/%3E%3Cg fill='none' stroke='%23FF6E45' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 16v-5'/%3E%3Cpath d='M26 11h12'/%3E%3Crect x='16' y='20' width='32' height='26' rx='8'/%3E%3Cline x1='11' y1='33' x2='16' y2='33'/%3E%3Cline x1='48' y1='33' x2='53' y2='33'/%3E%3Cline x1='27' y1='30' x2='27' y2='36'/%3E%3Cline x1='37' y1='30' x2='37' y2='36'/%3E%3C/g%3E%3C/svg%3E">
+
+    <!-- Aplica o tema antes da primeira pintura (evita o "flash" de tema errado) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('configurador_agente_ia_theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        /* Paleta Linko: neutros quentes (preto/branco) + coral como cor de destaque.
+           "slate" e "emerald" foram remapeados de propósito: todo o markup e o JS que já
+           usavam essas classes herdam a nova identidade sem precisar reescrever nada.
+           Para trocar o coral, mude só a escala "emerald" abaixo. */
         tailwind.config = {
-            darkMode: 'class'
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+                    },
+                    colors: {
+                        slate: {
+                            50: '#F7F6F3', 100: '#F0EFEB', 200: '#E4E2DC', 300: '#CFCCC4', 400: '#9A978F',
+                            500: '#6F6C65', 600: '#524F4A', 700: '#3A3834', 800: '#242321', 900: '#151413', 950: '#0B0B0A'
+                        },
+                        emerald: {
+                            50: '#FFF2ED', 100: '#FFE0D5', 200: '#FFC3AE', 300: '#FF9A78', 400: '#FF7A52',
+                            500: '#EE4B1A', 600: '#D93B0B', 700: '#B52F07', 800: '#8E2607', 900: '#6B1E08', 950: '#3D0F03'
+                        }
+                    }
+                }
+            }
         }
     </script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
     <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #1e293b; }
-        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        :root { --coral: #EE4B1A; --coral-ring: rgba(238, 75, 26, .22); }
+        html { scroll-behavior: smooth; }
+        body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+        /* brilho sutil de coral no topo da página */
+        body::before {
+            content: ""; position: fixed; inset: 0 0 auto 0; height: 460px; pointer-events: none; z-index: 0;
+            background: radial-gradient(60% 100% at 50% 0%, rgba(238, 75, 26, .08), transparent 70%);
+        }
+        .dark body::before { background: radial-gradient(60% 100% at 50% 0%, rgba(238, 75, 26, .16), transparent 70%); }
+        main, footer, #hero { position: relative; z-index: 1; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CFCCC4; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+        .dark ::-webkit-scrollbar-thumb { background: #3A3834; background-clip: padding-box; }
+        ::-webkit-scrollbar-thumb:hover { background: #9A978F; background-clip: padding-box; }
+
+        /* campos */
+        body input[type="text"], body textarea, body select { border-radius: .75rem; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+        body input[type="text"]:focus, body textarea:focus, body select:focus {
+            border-color: var(--coral); box-shadow: 0 0 0 4px var(--coral-ring); outline: none;
+        }
+        body textarea { line-height: 1.55; }
+        body input[type="text"] { min-width: 0; }
+        .step-content > h2 + p { margin-top: -.6rem; }
+        /* foco visível para opções (radio/checkbox ocultos com sr-only) */
+        body input.peer:focus-visible + div, body input.peer:focus-visible + span { outline: 2px solid var(--coral); outline-offset: 2px; }
+        body button:focus-visible, body a:focus-visible, body label:focus-within { outline-offset: 2px; }
+        body button:focus-visible, body a:focus-visible { outline: 2px solid var(--coral); }
+
+        /* etapas */
         .step-content { display: none; animation: fadeIn 0.25s ease-in-out; }
         .step-content.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes popIn {
-            0% { opacity: 0; transform: scale(0.95) translateY(6px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
+        .step-content > h2 { font-size: 1.5rem; line-height: 2rem; letter-spacing: -.02em; font-weight: 800; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.96) translateY(6px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
         .animate-pop-in { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .step-content, .animate-pop-in { animation: none; }
+        }
+
+        /* indicador de etapas */
+        .stepper { display: flex; align-items: center; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+        .stepper > li.line { flex: 1 1 0; min-width: 6px; }
+        .step-line { display: block; height: 2px; border-radius: 2px; background: #E4E2DC; transition: background-color .25s; }
+        .dark .step-line { background: #2E2C29; }
+        .step-line[data-done="true"] { background: var(--coral); }
+        .step-pill { display: flex; align-items: center; gap: .55rem; padding: .2rem .8rem .2rem .2rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; color: #6F6C65; cursor: pointer; transition: background-color .2s, color .2s; white-space: nowrap; }
+        .dark .step-pill { color: #9A978F; }
+        .step-pill:hover { background: #F0EFEB; }
+        .dark .step-pill:hover { background: #1B1A18; }
+        .step-pill .num { width: 1.75rem; height: 1.75rem; flex: none; border-radius: 999px; display: grid; place-items: center; font-size: .75rem; font-weight: 800; border: 1.5px solid #CFCCC4; transition: all .2s; }
+        .dark .step-pill .num { border-color: #3A3834; }
+        .step-pill[data-state="active"] { color: #0B0B0A; }
+        .dark .step-pill[data-state="active"] { color: #fff; }
+        .step-pill[data-state="active"] .num { background: var(--coral); border-color: var(--coral); color: #fff; box-shadow: 0 0 0 4px var(--coral-ring); }
+        .step-pill[data-state="done"] .num { background: #0B0B0A; border-color: #0B0B0A; color: #fff; }
+        .dark .step-pill[data-state="done"] .num { background: #fff; border-color: #fff; color: #0B0B0A; }
+        @media (max-width: 639px) {
+            .stepper { gap: .25rem; }
+            .stepper > li.line { min-width: 2px; }
+            .step-pill { padding-right: .2rem; }
+            .step-pill:not([data-state="active"]) .lbl { display: none; }
+            .step-pill[data-state="active"] { padding-right: .8rem; }
+        }
+
+        /* prévia do prompt */
+        #prompt-output .ph-h { color: #FF8F6B; font-weight: 600; }
+        #prompt-output { scrollbar-color: #3A3834 transparent; }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
 
     <!-- Toast de feedback -->
-    <div id="toast-feedback" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 dark:bg-emerald-950 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl items-center gap-3 animate-pop-in">
-        <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+    <div id="toast-feedback" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-950 border border-emerald-500/60 text-white px-4 py-3 rounded-2xl shadow-2xl items-center gap-3 animate-pop-in">
+        <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
             <i data-lucide="check-check" class="w-4 h-4"></i>
         </div>
         <div class="text-xs leading-snug">
@@ -41,73 +141,98 @@
     </div>
 
     <!-- Cabeçalho -->
-    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10 transition-colors">
-        <div class="flex items-center gap-2.5">
-            <div class="bg-emerald-600 text-white p-2 rounded-lg shadow-sm">
+    <header class="bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20 transition-colors">
+        <div class="flex items-center gap-3">
+            <div class="bg-slate-950 dark:bg-white text-emerald-400 dark:text-emerald-600 w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm" aria-hidden="true">
                 <i data-lucide="bot" class="w-5 h-5"></i>
             </div>
-            <div>
-                <h1 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white leading-tight">Configurador de Agente IA</h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Onboarding inteligente para atendimento WhatsApp</p>
+            <div class="leading-tight">
+                <p class="font-extrabold text-[15px] tracking-tight text-slate-950 dark:text-white">Configurador de Agente IA</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Onboarding inteligente para atendimento no WhatsApp</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <span id="save-status" class="hidden xl:inline text-xs text-emerald-600 dark:text-emerald-400 font-medium mr-1">Salvo localmente</span>
-
+        <div class="flex flex-wrap items-center gap-2">
             <!-- Perfil do usuário logado -->
-            <div id="user-profile" class="hidden items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></div>
+            <div id="user-profile" class="hidden items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"></div>
 
             <!-- Botão Login Google -->
-            <button type="button" id="btn-login" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-xs font-semibold flex items-center gap-1.5 transition">
+            <button type="button" id="btn-login" class="px-3.5 py-2 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 hover:opacity-90 text-xs font-bold flex items-center gap-1.5 transition">
                 <i data-lucide="log-in" class="w-3.5 h-3.5"></i> <span>Entrar com Google</span>
             </button>
 
             <!-- Botão Logout -->
-            <button type="button" id="btn-logout" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1 transition" title="Sair">
+            <button type="button" id="btn-logout" aria-label="Sair da conta" class="hidden px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 text-xs font-semibold flex items-center gap-1.5 transition" title="Sair">
                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Sair</span>
             </button>
 
             <!-- Botão Importar Prompt -->
-            <button type="button" onclick="openImportModal()" class="px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold flex items-center gap-1.5 transition" title="Importar um prompt existente para editar">
-                <i data-lucide="upload" class="w-3.5 h-3.5"></i> <span>Importar</span>
+            <button type="button" onclick="openImportModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-emerald-500 dark:hover:border-emerald-500 text-xs font-bold flex items-center gap-1.5 transition" title="Importar um prompt existente para editar">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i> <span>Importar</span>
             </button>
 
             <!-- Botão Tema Claro/Escuro -->
-            <button type="button" onclick="toggleTheme()" id="btn-theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Alternar tema">
+            <button type="button" onclick="toggleTheme()" id="btn-theme" aria-label="Alternar entre tema claro e escuro" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Alternar tema">
                 <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
             </button>
 
-            <button type="button" onclick="resetForm()" class="text-xs text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition">
+            <button type="button" onclick="resetForm()" class="px-2 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-1 transition">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Limpar</span>
             </button>
         </div>
     </header>
+
+    <!-- Introdução -->
+    <section id="hero" class="max-w-7xl w-full mx-auto px-4 md:px-6 pt-6 md:pt-9">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div class="max-w-3xl">
+                <span class="inline-flex items-center gap-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-900 px-2.5 py-1">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i> Agente de WhatsApp
+                </span>
+                <h1 class="mt-3 text-3xl md:text-4xl md:leading-[1.15] font-extrabold tracking-tight text-slate-950 dark:text-white">Monte o prompt do seu agente em 5 passos.</h1>
+                <p class="mt-3 text-base text-slate-600 dark:text-slate-400">Conte como é o seu negócio e acompanhe o prompt ficar pronto ao lado, em tempo real. Depois é só copiar, baixar ou guardar no histórico.</p>
+            </div>
+            <span id="save-status" class="hidden items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full px-3 py-1.5 self-start md:self-end">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Rascunho salvo neste navegador
+            </span>
+        </div>
+    </section>
 
     <!-- Conteúdo Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
             <!-- COLUNA ESQUERDA: Formulário Multi-Step -->
-            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 transition-colors">
+            <div id="form-card" class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl shadow-[0_1px_2px_rgba(11,11,10,.04),0_12px_32px_-12px_rgba(11,11,10,.08)] border border-slate-200 dark:border-slate-800 p-5 sm:p-8 transition-colors">
                 <div>
-                    <!-- Barra de Progresso -->
-                    <div class="mb-6">
-                        <div class="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                    <!-- Indicador de etapas -->
+                    <nav aria-label="Etapas do formulário" class="mb-7">
+                        <ol class="stepper">
+                            <li><button type="button" class="step-pill" data-step="1" data-state="active" aria-current="step" onclick="goToStep(1)"><span class="num">1</span><span class="lbl">Negócio</span></button></li>
+                            <li class="line" aria-hidden="true"><span class="step-line" data-done="false"></span></li>
+                            <li><button type="button" class="step-pill" data-step="2" data-state="todo" onclick="goToStep(2)"><span class="num">2</span><span class="lbl">Voz</span></button></li>
+                            <li class="line" aria-hidden="true"><span class="step-line" data-done="false"></span></li>
+                            <li><button type="button" class="step-pill" data-step="3" data-state="todo" onclick="goToStep(3)"><span class="num">3</span><span class="lbl">Fluxo</span></button></li>
+                            <li class="line" aria-hidden="true"><span class="step-line" data-done="false"></span></li>
+                            <li><button type="button" class="step-pill" data-step="4" data-state="todo" onclick="goToStep(4)"><span class="num">4</span><span class="lbl">Conhecimento</span></button></li>
+                            <li class="line" aria-hidden="true"><span class="step-line" data-done="false"></span></li>
+                            <li><button type="button" class="step-pill" data-step="5" data-state="todo" onclick="goToStep(5)"><span class="num">5</span><span class="lbl">Limites</span></button></li>
+                        </ol>
+                        <div class="mt-4 flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
                             <span id="step-title">Etapa 1 de 5: Identidade e Negócio</span>
                             <span id="step-percent">20%</span>
                         </div>
-                        <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                            <div id="progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 20%"></div>
+                        <div class="w-full bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden" role="progressbar" aria-label="Progresso do formulário" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+                            <div id="progress-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 20%"></div>
                         </div>
-                    </div>
+                    </nav>
 
                     <!-- ETAPA 1 -->
                     <div id="step-1" class="step-content active space-y-4">
                         <h2 class="text-xl font-bold text-slate-800 dark:text-white">Sobre a Empresa</h2>
                         <p class="text-sm text-slate-500 dark:text-slate-400">Preencha o CNPJ ou CEP para agilizar, ou digite os dados manualmente.</p>
 
-                        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5">
+                        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-1.5">
                             <div class="flex items-center justify-between">
                                 <label for="cnpjInput" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Busca rápida por CNPJ (Opcional)</label>
                                 <span id="cnpj-status" class="text-xs text-slate-500 dark:text-slate-400"></span>
@@ -122,23 +247,23 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Empresa *</label>
+                                <label for="empresaNome" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome da Empresa *</label>
                                 <input type="text" id="empresaNome" oninput="onFieldChange()" placeholder="Ex: Empresa Exemplo Ltda." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome do Assistente Virtual</label>
+                                <label for="agenteNome" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nome do Assistente Virtual</label>
                                 <input type="text" id="agenteNome" oninput="onFieldChange()" placeholder="Ex: Maya, Max, Assistente Virtual" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">O que a empresa faz/vende? (Resumo) *</label>
+                            <label for="empresaDescricao" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">O que a empresa faz/vende? (Resumo) *</label>
                             <textarea id="empresaDescricao" oninput="onFieldChange()" rows="3" placeholder="Ex: Descreva os principais produtos, serviços e diferenciais da sua empresa." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Horário de Atendimento</label>
+                                <label for="empresaHorario" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Horário de Atendimento</label>
                                 <input type="text" id="empresaHorario" oninput="onFieldChange()" placeholder="Ex: Seg a Sex das 08h às 18h" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                             </div>
                             <div>
@@ -149,13 +274,13 @@
                                 <input type="text" id="cepInput" oninput="handleCepInput(this)" placeholder="00000-000" maxlength="9" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número / Compl.</label>
+                                <label for="empresaNumero" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Número / Compl.</label>
                                 <input type="text" id="empresaNumero" oninput="onFieldChange()" placeholder="Ex: Nº 100 - Sala 2" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Endereço / Localização</label>
+                            <label for="empresaEndereco" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Endereço / Localização</label>
                             <input type="text" id="empresaEndereco" oninput="onFieldChange()" placeholder="Rua/Av., Bairro - Cidade/UF" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                     </div>
@@ -170,28 +295,28 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <label class="cursor-pointer">
                                     <input type="radio" name="tomVoz" value="Amigável, acolhedor e empático. Use emojis de forma moderada para deixar a conversa leve." onchange="onFieldChange()" class="peer sr-only" checked>
-                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-2xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
                                         <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">😊 Amigável e Acolhedor</div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ideal para atendimento próximo e consultivo.</div>
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
                                     <input type="radio" name="tomVoz" value="Formal, respeitoso e corporativo. Evite gírias e não utilize emojis." onchange="onFieldChange()" class="peer sr-only">
-                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-2xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
                                         <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">👔 Formal e Corporativo</div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ideal para escritórios, clínicas e B2B.</div>
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
                                     <input type="radio" name="tomVoz" value="Direto ao ponto, ágil e objetivo. Frases curtas sem rodeios." onchange="onFieldChange()" class="peer sr-only">
-                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-2xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
                                         <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">⚡ Direto e Objetivo</div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Focado em agilidade e respostas curtas.</div>
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
                                     <input type="radio" name="tomVoz" value="Descontraído, jovem e entusiasmado. Pode usar linguagem informal e emojis." onchange="onFieldChange()" class="peer sr-only">
-                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
+                                    <div class="p-3 border border-slate-200 dark:border-slate-700 rounded-2xl peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-950/50 transition">
                                         <div class="font-semibold text-sm text-slate-800 dark:text-slate-100">🚀 Jovem e Descontraído</div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ótimo para varejo, eventos e marcas leves.</div>
                                     </div>
@@ -200,7 +325,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Identificação como IA</label>
+                            <label for="identificacaoIA" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Identificação como IA</label>
                             <select id="identificacaoIA" onchange="onFieldChange()" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-white dark:bg-slate-950 dark:text-slate-100">
                                 <option value="Deixe claro logo na primeira mensagem que você é um assistente virtual inteligente.">Deixar claro na 1ª mensagem que é um assistente virtual</option>
                                 <option value="Aja naturalmente como parte da equipe. Só informe que é uma inteligência artificial se o cliente perguntar diretamente.">Agir naturalmente (só revelar que é IA se perguntarem)</option>
@@ -215,7 +340,7 @@
                         <p class="text-sm text-slate-500 dark:text-slate-400">O que o agente deve tentar alcançar em cada conversa?</p>
 
                         <div class="space-y-2.5">
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Objetivo Principal do Atendimento *</label>
+                            <label for="objetivoPrincipal" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Objetivo Principal do Atendimento *</label>
                             <select id="objetivoPrincipal" onchange="handleObjetivoChange()" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm bg-white dark:bg-slate-950 dark:text-slate-100">
                                 <option value="Tirar dúvidas sobre produtos/serviços, qualificar o interesse do cliente e transferir para um consultor fechar.">Qualificar o lead e passar para um consultor/vendedor</option>
                                 <option value="Responder dúvidas e conduzir o cliente para realizar um agendamento (consulta, reunião, avaliação ou visita).">Realizar agendamentos (consultas/reuniões/visitas)</option>
@@ -229,7 +354,7 @@
                             </select>
 
                             <div id="objetivo-custom-wrapper" class="hidden">
-                                <textarea id="objetivoCustomTexto" oninput="onFieldChange()" rows="2" placeholder="Descreva com suas palavras qual é o papel principal desse agente no atendimento..." class="w-full px-3 py-2 border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
+                                <textarea id="objetivoCustomTexto" aria-label="Objetivo personalizado do atendimento" oninput="onFieldChange()" rows="2" placeholder="Descreva com suas palavras qual é o papel principal desse agente no atendimento..." class="w-full px-3 py-2 border border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
                             </div>
                         </div>
 
@@ -263,7 +388,7 @@
                             </div>
 
                             <div class="flex gap-2 pt-1">
-                                <input type="text" id="novoDadoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarDadoPersonalizado();}" placeholder="Adicionar outra informação (ex: Nome do pet, Placa do veículo...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                                <input type="text" id="novoDadoInput" aria-label="Adicionar outra informação a coletar" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarDadoPersonalizado();}" placeholder="Adicionar outra informação (ex: Nome do pet, Placa do veículo...)" class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                                 <button type="button" onclick="adicionarDadoPersonalizado()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
                                 </button>
@@ -271,7 +396,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Mensagem de Saudação Padrão (Opcional)</label>
+                            <label for="saudacaoPadrao" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Mensagem de Saudação Padrão (Opcional)</label>
                             <input type="text" id="saudacaoPadrao" oninput="onFieldChange()" placeholder="Ex: Olá! Tudo bem? Sou a Maya, da Empresa Exemplo. Como posso ajudar hoje?" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
                         </div>
                     </div>
@@ -281,7 +406,7 @@
                         <h2 class="text-xl font-bold text-slate-800 dark:text-white">Base de Conhecimento, Catálogo e FAQ</h2>
                         <p class="text-sm text-slate-500 dark:text-slate-400">Configure como a IA apresenta produtos, preços e responde dúvidas do seu negócio.</p>
 
-                        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2.5">
+                        <div class="p-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-2.5">
                             <label class="block text-sm font-semibold text-slate-800 dark:text-slate-200">O agente deve passar valores / preços no WhatsApp?</label>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <label class="cursor-pointer">
@@ -308,7 +433,7 @@
                             </div>
 
                             <div id="instrucao-sem-preco-wrapper" class="hidden pt-1">
-                                <input type="text" id="instrucaoSemPreco" oninput="onFieldChange()" placeholder="Como responder quando pedirem preço? Ex: Explicar que o valor depende da avaliação e agendar atendimento." class="w-full px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500">
+                                <input type="text" id="instrucaoSemPreco" aria-label="Como responder quando pedirem preço" oninput="onFieldChange()" placeholder="Como responder quando pedirem preço? Ex: Explicar que o valor depende da avaliação e agendar atendimento." class="w-full px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500">
                             </div>
                         </div>
 
@@ -323,7 +448,7 @@
                                 </button>
                             </div>
 
-                            <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                            <div class="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
                                 <div id="catalogo-header" class="grid grid-cols-12 bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700"></div>
                                 <div id="produtos-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 max-h-56 overflow-y-auto bg-white dark:bg-slate-950"></div>
                             </div>
@@ -363,7 +488,7 @@
                             </div>
 
                             <div class="flex gap-2 pt-1">
-                                <input type="text" id="novaPagamentoInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarPagamentoTag();}" placeholder="Adicionar forma de pagamento ou convênio..." class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
+                                <input type="text" id="novaPagamentoInput" aria-label="Adicionar forma de pagamento ou convênio" onkeydown="if(event.key==='Enter'){event.preventDefault(); adicionarPagamentoTag();}" placeholder="Adicionar forma de pagamento ou convênio..." class="flex-1 px-3 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                                 <button type="button" onclick="adicionarPagamentoTag()" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs rounded-lg border border-emerald-200 dark:border-emerald-800 flex items-center gap-1 transition">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar
                                 </button>
@@ -371,7 +496,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Diferenciais / Regras Comerciais (Opcional)</label>
+                            <label for="regrasComerciais" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Diferenciais / Regras Comerciais (Opcional)</label>
                             <input type="text" id="regrasComerciais" oninput="onFieldChange()" placeholder="Ex: Atendimento rápido, garantia inclusa, entrega em toda região" class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-xs">
                         </div>
 
@@ -392,13 +517,13 @@
                         <p class="text-sm text-slate-500 dark:text-slate-400">Defina o que a IA NÃO pode fazer e quando chamar um humano.</p>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Quando transferir para um atendente humano?</label>
+                            <label for="regrasTransbordo" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Quando transferir para um atendente humano?</label>
                             <textarea id="regrasTransbordo" oninput="onFieldChange()" rows="3" placeholder="Ex: Cliente irritado, reclamação, negociação de valores ou fechamento." class="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm"></textarea>
                         </div>
 
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">O que o agente está PROIBIDO de fazer?</label>
+                                <label for="regrasProibicoes" class="block text-sm font-medium text-slate-700 dark:text-slate-300">O que o agente está PROIBIDO de fazer?</label>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button type="button" onclick="addGuardrailChip('Nunca inventar preços ou valores não informados.')" class="text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded transition">+ Não inventar preços</button>
                                     <button type="button" onclick="addGuardrailChip('Nunca dar desconto ou condição especial sem aprovação.')" class="text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded transition">+ Sem descontos</button>
@@ -411,13 +536,13 @@
                 </div>
 
                 <!-- Botões de Navegação -->
-                <div class="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
+                <div class="pt-5 mt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
                     <div class="flex items-center justify-between">
-                        <button type="button" id="btn-prev" onclick="changeStep(-1)" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1" disabled>
+                        <button type="button" id="btn-prev" onclick="changeStep(-1)" class="px-4 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5" disabled>
                             <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
                         </button>
 
-                        <button type="button" id="btn-next" onclick="changeStep(1)" class="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                        <button type="button" id="btn-next" onclick="changeStep(1)" class="px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition flex items-center gap-1.5 shadow-[0_8px_20px_-8px_rgba(238,75,26,.7)]">
                             Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -426,84 +551,92 @@
             </div>
 
             <!-- COLUNA DIREITA: Preview do Prompt em Tempo Real -->
-            <div class="lg:col-span-5 bg-slate-900 dark:bg-slate-900/95 border border-slate-800 text-slate-100 rounded-2xl shadow-lg p-5 flex flex-col h-[580px] lg:h-[720px] lg:sticky lg:top-24">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Prompt Gerado</span>
+            <div class="lg:col-span-5 bg-slate-950 border border-slate-800 text-slate-100 rounded-3xl shadow-[0_24px_60px_-24px_rgba(11,11,10,.55)] p-5 flex flex-col h-[560px] lg:h-[calc(100vh-8rem)] lg:max-h-[760px] lg:sticky lg:top-24">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-3 border-b border-slate-800">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
+                            <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300">Prompt gerado</span>
+                        </div>
+                        <p id="prompt-meta" class="text-[11px] text-slate-500 mt-1 font-mono"></p>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="salvarPromptAtual()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition" title="Salvar no histórico da sua conta">
+                        <button type="button" onclick="salvarPromptAtual()" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition border border-slate-700" title="Salvar no histórico da sua conta">
                             <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Salvar
                         </button>
-                        <button type="button" onclick="downloadPrompt()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition border border-slate-700" title="Baixar .txt">
+                        <button type="button" onclick="downloadPrompt()" class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition border border-slate-700" title="Baixar .txt">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i> .TXT
                         </button>
-                        <button type="button" onclick="copyPrompt()" id="btn-copy" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-medium px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition border border-slate-700">
+                        <button type="button" onclick="copyPrompt()" id="btn-copy" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
                             <i data-lucide="copy" class="w-3.5 h-3.5"></i> <span id="copy-text">Copiar</span>
                         </button>
                     </div>
                 </div>
 
-                <pre id="prompt-output" class="flex-1 overflow-y-auto text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed select-all p-2"></pre>
+                <pre id="prompt-output" tabindex="0" aria-label="Prompt gerado" class="flex-1 overflow-y-auto text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed select-all p-1 rounded-lg"></pre>
             </div>
         </div>
 
         <!-- SEÇÃO INFERIOR: Histórico de Prompts do Usuário -->
-        <section id="historico-section" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 transition-colors">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <section id="historico-section" class="bg-white dark:bg-slate-900 rounded-3xl shadow-[0_1px_2px_rgba(11,11,10,.04)] border border-slate-200 dark:border-slate-800 p-5 sm:p-8 transition-colors">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
-                    <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                        <i data-lucide="history" class="w-5 h-5 text-emerald-600"></i>
-                        Histórico de Prompts Salvos
+                    <h2 class="text-xl font-extrabold tracking-tight text-slate-950 dark:text-white flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i data-lucide="history" class="w-[18px] h-[18px]"></i></span>
+                        Histórico de prompts salvos
                     </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Prompts vinculados à sua conta Google para editar ou reutilizar.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">Prompts vinculados à sua conta Google para editar ou reutilizar.</p>
                 </div>
-                <input type="text" id="filtro-historico" oninput="renderHistoricoFiltrado()" placeholder="Filtrar por empresa ou assistente..." class="px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs outline-none focus:border-emerald-500 w-full sm:w-64">
+                <input type="text" id="filtro-historico" aria-label="Filtrar histórico por empresa ou assistente" oninput="renderHistoricoFiltrado()" placeholder="Filtrar por empresa ou assistente..." class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs w-full sm:w-72">
             </div>
 
-            <div id="lista-prompts">
-                <p class="text-slate-500 text-sm">Faça login para ver seus prompts salvos.</p>
+            <div id="lista-prompts" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <p class="text-slate-500 text-sm col-span-full">Faça login para ver seus prompts salvos.</p>
             </div>
         </section>
     </main>
 
+    <footer class="max-w-7xl w-full mx-auto px-4 md:px-6 pb-10 pt-2 text-xs text-slate-500 flex flex-wrap justify-between gap-x-6 gap-y-1">
+        <span>Seu rascunho fica salvo neste navegador. Entre com o Google para guardar o histórico na nuvem.</span>
+        <span>Configurador de Agente IA</span>
+    </footer>
+
     <!-- MODAL DE IMPORTAÇÃO -->
     <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="import-title" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                         <i data-lucide="file-up" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-base text-slate-900 dark:text-white">Importar Prompt para Edição</h3>
+                        <h3 id="import-title" class="font-extrabold text-base tracking-tight text-slate-950 dark:text-white">Importar prompt para edição</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Envie um arquivo .txt ou cole um prompt existente.</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                <button type="button" onclick="closeImportModal()" aria-label="Fechar" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div class="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+            <div class="flex items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
                 <span class="text-xs text-slate-600 dark:text-slate-300">Tem o arquivo <strong>.txt</strong> salvo?</span>
-                <label class="cursor-pointer px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-emerald-500 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition">
+                <label class="cursor-pointer px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-emerald-500 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition focus-within:border-emerald-500">
                     <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-600"></i> Escolher .TXT
-                    <input type="file" id="importFileInput" accept=".txt,.md,text/plain" onchange="handleImportFile(event)" class="hidden">
+                    <input type="file" id="importFileInput" accept=".txt,.md,text/plain" onchange="handleImportFile(event)" class="sr-only">
                 </label>
             </div>
 
             <div>
-                <textarea id="importTextarea" rows="9" placeholder="Cole o prompt aqui..." class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-mono leading-relaxed"></textarea>
+                <textarea id="importTextarea" aria-label="Texto do prompt a importar" rows="9" placeholder="Cole o prompt aqui..." class="w-full px-3.5 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono leading-relaxed"></textarea>
             </div>
 
-            <div id="import-feedback" class="hidden text-xs px-3 py-2 rounded-lg"></div>
+            <div id="import-feedback" class="hidden text-xs px-3 py-2 rounded-xl"></div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onclick="closeImportModal()" class="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition">Cancelar</button>
-                <button type="button" onclick="processarImportacao()" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg flex items-center gap-1.5 transition shadow-sm">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Carregar no Formulário
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="closeImportModal()" class="px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition">Cancelar</button>
+                <button type="button" onclick="processarImportacao()" class="px-4 py-2.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl flex items-center gap-1.5 transition shadow-[0_8px_20px_-8px_rgba(238,75,26,.7)]">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Carregar no formulário
                 </button>
             </div>
         </div>
@@ -663,7 +796,29 @@
             document.getElementById('step-percent').innerText = `${percent}%`;
 
             document.getElementById('btn-prev').disabled = (currentStep === 1);
+            const barWrap = document.getElementById('progress-bar').parentElement;
+            if (barWrap) barWrap.setAttribute('aria-valuenow', String(percent));
             bindStep5FinalizeButton();
+            updateStepper();
+
+            // em telas pequenas, volta ao topo do cartão ao trocar de etapa
+            const card = document.getElementById('form-card');
+            const top = card ? card.getBoundingClientRect().top : 0;
+            if (top < 0) window.scrollBy({ top: top - 90, behavior: 'smooth' });
+        }
+
+        function updateStepper() {
+            document.querySelectorAll('.step-pill').forEach(btn => {
+                const n = Number(btn.dataset.step);
+                const state = n === currentStep ? 'active' : (n < currentStep ? 'done' : 'todo');
+                btn.dataset.state = state;
+                if (state === 'active') btn.setAttribute('aria-current', 'step');
+                else btn.removeAttribute('aria-current');
+                btn.querySelector('.num').textContent = state === 'done' ? '✓' : String(n);
+            });
+            document.querySelectorAll('.step-line').forEach((line, i) => {
+                line.dataset.done = (i + 1 < currentStep) ? 'true' : 'false';
+            });
         }
 
         function changeStep(direction) {
@@ -718,13 +873,13 @@
             if (politica === 'NAO') {
                 row.innerHTML = `
                     <div class="col-span-7 border-r border-slate-200 dark:border-slate-800">
-                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Serviço ou produto" class="prod-nome w-full px-3 py-2 bg-transparent text-xs outline-none">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Serviço ou produto" aria-label="Produto ou serviço" class="prod-nome w-full px-3 py-2 bg-transparent text-xs outline-none">
                     </div>
                     <div class="col-span-4 px-3 py-2">
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">Sem valor no chat</span>
                     </div>
                     <div class="col-span-1 flex justify-center">
-                        <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" onclick="removerProdutoRow(this)" aria-label="Remover linha" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                 `;
                 return;
@@ -733,10 +888,10 @@
             if (semCampoValor) {
                 row.innerHTML = `
                     <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
-                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Projeto personalizado" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none">
+                        <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Projeto personalizado" aria-label="Produto ou serviço" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none">
                     </div>
                     <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
-                        <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
+                        <select onchange="handleProdutoTipoChange(this)" aria-label="Tipo de valor" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
                             <option value="FIXO">Valor / Faixa</option>
                             <option value="ORCAMENTO" selected>Sob orçamento / análise</option>
                         </select>
@@ -745,7 +900,7 @@
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Orçamento / análise</span>
                     </div>
                     <div class="col-span-1 flex justify-center">
-                        <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" onclick="removerProdutoRow(this)" aria-label="Remover linha" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                 `;
                 return;
@@ -754,19 +909,19 @@
             const placeholderValor = politica === 'FAIXA' ? 'Ex: A partir de R$ 90' : 'Ex: R$ 150,00';
             row.innerHTML = `
                 <div class="col-span-5 border-r border-slate-200 dark:border-slate-800">
-                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Atendimento padrão" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none">
+                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(nome)}" placeholder="Ex: Atendimento padrão" aria-label="Produto ou serviço" class="prod-nome w-full px-2.5 py-2 bg-transparent text-xs outline-none">
                 </div>
                 <div class="col-span-3 border-r border-slate-200 dark:border-slate-800">
-                    <select onchange="handleProdutoTipoChange(this)" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
+                    <select onchange="handleProdutoTipoChange(this)" aria-label="Tipo de valor" class="prod-tipo w-full px-2 py-2 bg-white dark:bg-slate-950 text-[11px] font-medium outline-none cursor-pointer">
                         <option value="FIXO" selected>Valor / Faixa</option>
                         <option value="ORCAMENTO">Sob orçamento / análise</option>
                     </select>
                 </div>
                 <div class="col-span-3">
-                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(valor)}" placeholder="${placeholderValor}" class="prod-valor w-full px-2.5 py-2 bg-transparent text-xs outline-none">
+                    <input type="text" oninput="syncRowFromDom(this)" value="${escapeAttr(valor)}" placeholder="${placeholderValor}" aria-label="Valor" class="prod-valor w-full px-2.5 py-2 bg-transparent text-xs outline-none">
                 </div>
                 <div class="col-span-1 flex justify-center">
-                    <button type="button" onclick="removerProdutoRow(this)" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="removerProdutoRow(this)" aria-label="Remover linha" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
             `;
         }
@@ -837,7 +992,7 @@
                 <input type="checkbox" value="${escapeAttr(valorInicial)}" onchange="onFieldChange()" class="peer sr-only" ${checked ? 'checked' : ''}>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
                     ${escapeHtml(valorInicial)}
-                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); this.closest('label').remove(); onFieldChange();" class="hover:text-red-200 ml-0.5">×</button>
+                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); this.closest('label').remove(); onFieldChange();" aria-label="Remover" class="hover:text-red-200 ml-0.5">×</button>
                 </span>
             `;
             container.appendChild(label);
@@ -954,9 +1109,9 @@
             const div = document.createElement('div');
             div.className = 'faq-item p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg space-y-2 relative';
             div.innerHTML = `
-                <button type="button" onclick="removerFaqItem(this)" class="absolute top-2 right-2 text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-                <input type="text" oninput="onFieldChange()" value="${escapeAttr(pergunta)}" placeholder="Pergunta..." class="faq-q w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none pr-6">
-                <input type="text" oninput="onFieldChange()" value="${escapeAttr(resposta)}" placeholder="Resposta..." class="faq-a w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none">
+                <button type="button" onclick="removerFaqItem(this)" aria-label="Remover pergunta" class="absolute top-2 right-2 text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(pergunta)}" placeholder="Pergunta..." aria-label="Pergunta" class="faq-q w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none pr-6">
+                <input type="text" oninput="onFieldChange()" value="${escapeAttr(resposta)}" placeholder="Resposta..." aria-label="Resposta" class="faq-a w-full px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded text-xs outline-none">
             `;
             container.appendChild(div);
             lucide.createIcons();
@@ -1088,7 +1243,19 @@ ${proibicoes}
 Interrompa o atendimento automático e transfira imediatamente para a equipe humana nas seguintes situações:
 ${transbordo}`;
 
-            document.getElementById('prompt-output').textContent = promptFinal;
+            renderPromptOutput(promptFinal);
+        }
+
+        // Mostra o prompt com os títulos (# ...) em destaque. Só adiciona <span>s:
+        // textContent continua sendo exatamente o prompt, então copiar/baixar/salvar não mudam.
+        function renderPromptOutput(text) {
+            const out = document.getElementById('prompt-output');
+            out.innerHTML = escapeHtml(text).replace(/^(#{1,3} .*)$/gm, '<span class="ph-h">$1</span>');
+            const meta = document.getElementById('prompt-meta');
+            if (meta) {
+                const palavras = (text.trim().match(/\S+/g) || []).length;
+                meta.textContent = `${text.length.toLocaleString('pt-BR')} caracteres · ${palavras.toLocaleString('pt-BR')} palavras`;
+            }
         }
 
         function coletarTagsDoContainer(containerId, customClass) {
@@ -1231,7 +1398,9 @@ ${transbordo}`;
         }
 
         // Importação
+        let lastFocusEl = null;
         function openImportModal() {
+            lastFocusEl = document.activeElement;
             document.getElementById('import-feedback').classList.add('hidden');
             document.getElementById('import-modal').classList.remove('hidden');
             document.getElementById('importTextarea').focus();
@@ -1241,7 +1410,15 @@ ${transbordo}`;
         function closeImportModal() {
             document.getElementById('import-modal').classList.add('hidden');
             document.getElementById('importFileInput').value = '';
+            if (lastFocusEl && lastFocusEl.focus) lastFocusEl.focus();
         }
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('import-modal');
+            if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeImportModal();
+        });
+        document.getElementById('import-modal').addEventListener('mousedown', (e) => {
+            if (e.target.id === 'import-modal') closeImportModal();
+        });
 
         function handleImportFile(event) {
             const file = event.target.files?.[0];
@@ -1419,6 +1596,7 @@ ${transbordo}`;
         initTheme();
         loadFromStorage();
         updatePrompt();
+        updateStepper();
     </script>
 
     <!-- Lógica Firebase Auth + Firestore -->
@@ -1472,7 +1650,7 @@ ${transbordo}`;
                 if (btnLogout) btnLogout.classList.remove('hidden');
                 if (userProfile) {
                     userProfile.innerHTML = `
-                        <img src="${user.photoURL || ''}" class="w-6 h-6 rounded-full object-cover" alt="Avatar">
+                        <img src="${escapeAttr(user.photoURL || '')}" class="w-7 h-7 rounded-full object-cover" alt="" referrerpolicy="no-referrer">
                         <span class="text-xs font-medium text-slate-700 dark:text-slate-200">${escapeHtml(user.displayName || user.email || 'Usuário')}</span>
                     `;
                     userProfile.classList.remove('hidden');
@@ -1485,7 +1663,7 @@ ${transbordo}`;
                 if (btnLogout) btnLogout.classList.add('hidden');
                 if (userProfile) userProfile.classList.add('hidden');
                 if (listaPromptsContainer) {
-                    listaPromptsContainer.innerHTML = '<p class="text-slate-500 text-sm">Faça login para ver seus prompts salvos.</p>';
+                    listaPromptsContainer.innerHTML = '<p class="text-slate-500 text-sm col-span-full">Faça login para ver seus prompts salvos.</p>';
                 }
             }
         });
@@ -1548,23 +1726,23 @@ ${transbordo}`;
             listaPromptsContainer.innerHTML = '';
 
             if (!items.length) {
-                listaPromptsContainer.innerHTML = '<p class="text-slate-400 text-sm">Nenhum prompt encontrado.</p>';
+                listaPromptsContainer.innerHTML = '<p class="text-slate-400 text-sm col-span-full">Nenhum prompt encontrado.</p>';
                 return;
             }
 
             items.forEach(({ id, item }) => {
                 const card = document.createElement('div');
-                card.className = "p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 animate-pop-in";
+                card.className = "p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl flex flex-col justify-between gap-4 animate-pop-in transition-colors";
                 const dataFormatada = item.createdAt ? new Date(item.createdAt).toLocaleDateString('pt-BR') : 'Hoje';
                 card.innerHTML = `
                     <div>
-                        <h4 class="font-bold text-sm text-slate-800 dark:text-white">${escapeHtml(item.nomeEmpresa)}</h4>
+                        <h4 class="font-extrabold text-sm tracking-tight text-slate-900 dark:text-white truncate">${escapeHtml(item.nomeEmpresa)}</h4>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Assistente: ${escapeHtml(item.assistente)} • Salvo em: ${dataFormatada}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" data-action="edit" data-id="${id}" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700 transition">Editar</button>
-                        <button type="button" data-action="copy" data-id="${id}" class="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-medium rounded-lg hover:opacity-90 transition">Copiar</button>
-                        <button type="button" data-action="delete" data-id="${id}" class="px-3 py-1.5 bg-red-600 text-white text-xs font-medium rounded-lg hover:bg-red-700 transition">Excluir</button>
+                        <button type="button" data-action="edit" data-id="${id}" class="px-3 py-1.5 bg-slate-950 dark:bg-white text-white dark:text-slate-950 text-xs font-bold rounded-lg hover:opacity-85 transition">Editar</button>
+                        <button type="button" data-action="copy" data-id="${id}" class="px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold rounded-lg hover:border-emerald-500 transition">Copiar</button>
+                        <button type="button" data-action="delete" data-id="${id}" class="px-3 py-1.5 text-red-600 dark:text-red-400 text-xs font-bold rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition">Excluir</button>
                     </div>
                 `;
 
@@ -1597,7 +1775,7 @@ ${transbordo}`;
 
         async function carregarPromptsDoUsuario() {
             if (!currentUser || !listaPromptsContainer) return;
-            listaPromptsContainer.innerHTML = '<p class="text-slate-500 text-sm">Carregando histórico...</p>';
+            listaPromptsContainer.innerHTML = '<p class="text-slate-500 text-sm col-span-full">Carregando histórico...</p>';
 
             try {
                 const q = query(
@@ -1615,7 +1793,7 @@ ${transbordo}`;
                 window.renderHistoricoFiltrado();
             } catch (error) {
                 console.error("Erro ao ler prompts:", error);
-                listaPromptsContainer.innerHTML = '<p class="text-red-500 text-sm">Erro ao carregar histórico. Verifique se a base Firestore e as regras estão publicadas.</p>';
+                listaPromptsContainer.innerHTML = '<p class="text-red-500 text-sm col-span-full">Erro ao carregar histórico. Verifique se a base Firestore e as regras estão publicadas.</p>';
             }
         }
 
