@@ -1,6 +1,3 @@
-O erro no histórico acontece porque a consulta do Firestore usa `where("userId", "==", currentUser.uid)` junto com `orderBy("createdAt", "desc")`, o que exige índice composto no Firestore — e sem ele a query falha ou trava. Para evitar depender de índice manual, vou ordenar por `createdAt` no próprio JavaScript após buscar os documentos do usuário (`where("userId", "==", currentUser.uid)`), e no botão **Finalizar** vou salvar no histórico, copiar o prompt e mostrar animação/mensagem indicando que foi salvo no histórico do usuário.
-
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -38,8 +35,8 @@ O erro no histórico acontece porque a consulta do Firestore usa `where("userId"
             <i data-lucide="check-check" class="w-4 h-4"></i>
         </div>
         <div class="text-xs leading-snug">
-            <p id="toast-title" class="font-bold text-emerald-300">Prompt salvo no histórico!</p>
-            <p id="toast-desc" class="text-slate-300 mt-0.5">Enviado para o histórico da sua conta.</p>
+            <p id="toast-title" class="font-bold text-emerald-300">Prompt copiado e salvo!</p>
+            <p id="toast-desc" class="text-slate-300 mt-0.5">Copiado e enviado para o seu histórico.</p>
         </div>
     </div>
 
@@ -550,7 +547,7 @@ O erro no histórico acontece porque a consulta do Firestore usa `where("userId"
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 3800);
+            }, 4000);
         }
 
         function setFinalizeStatus(htmlMessage, isError = false) {
@@ -566,7 +563,7 @@ O erro no histórico acontece porque a consulta do Firestore usa `where("userId"
             clearTimeout(finalizeStatusTimeout);
             finalizeStatusTimeout = setTimeout(() => {
                 statusEl.classList.add('hidden');
-            }, 5000);
+            }, 6000);
         }
 
         function applyTheme(theme) {
@@ -620,13 +617,13 @@ O erro no histórico acontece porque a consulta do Firestore usa `where("userId"
 
                     btnNext.disabled = false;
                     if (salvoNoHistorico) {
-                        btnNext.innerHTML = `<i data-lucide="check-check" class="w-4 h-4"></i> <span>Salvo no Histórico!</span>`;
+                        btnNext.innerHTML = `<i data-lucide="check-check" class="w-4 h-4"></i> <span>Copiado e Salvo!</span>`;
                         btnNext.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
                         btnNext.classList.add('bg-emerald-500', 'ring-2', 'ring-emerald-300');
                         setFinalizeStatus(
-                            `<i data-lucide="check-check" class="w-4 h-4"></i> Prompt salvo e enviado para o seu histórico! <a href="#historico-section" class="underline font-bold ml-1">Ver histórico</a>`
+                            `<i data-lucide="check-check" class="w-4 h-4"></i> Prompt copiado e enviado para o seu histórico! <a href="#historico-section" class="underline font-bold ml-1">Ver histórico</a>`
                         );
-                        showToast("Prompt salvo no histórico!", "Enviado para o histórico da sua conta e copiado.");
+                        showToast("Prompt copiado e salvo!", "O prompt foi copiado e enviado para o seu histórico.");
                         setTimeout(() => {
                             if (currentStep === totalSteps) {
                                 btnNext.innerHTML = originalHtml;
@@ -634,14 +631,14 @@ O erro no histórico acontece porque a consulta do Firestore usa `where("userId"
                                 btnNext.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
                                 lucide.createIcons();
                             }
-                        }, 2400);
+                        }, 2500);
                     } else {
                         btnNext.innerHTML = originalHtml;
                         setFinalizeStatus(
-                            `<i data-lucide="info" class="w-4 h-4"></i> Prompt copiado. Entre com sua conta Google para enviar ao histórico.`,
+                            `<i data-lucide="info" class="w-4 h-4"></i> Prompt copiado. Faça login com o Google para enviar ao histórico.`,
                             true
                         );
-                        showToast("Prompt copiado", "Faça login com o Google para salvar no histórico.", true);
+                        showToast("Prompt copiado", "Entre na sua conta Google para enviar ao histórico.", true);
                     }
                     lucide.createIcons();
                 };
