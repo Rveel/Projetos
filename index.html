@@ -122,6 +122,30 @@
             .step-pill[data-state="active"] { padding-right: .8rem; }
         }
 
+        #user-profile:not(.hidden) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.5rem;
+    vertical-align: middle;
+}
+
+#user-profile img {
+    width: 1.75rem !important;
+    height: 1.75rem !important;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex-shrink: 0;
+    display: block;
+}
+
+#user-profile span {
+    line-height: 1 !important;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+}
+
         /* prévia do prompt */
         #prompt-output .ph-h { color: #FF8F6B; font-weight: 600; }
         #prompt-output { scrollbar-color: #3A3834 transparent; }
