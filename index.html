@@ -1,3 +1,6 @@
+O erro no histórico acontece porque a consulta do Firestore usa `where("userId", "==", currentUser.uid)` junto com `orderBy("createdAt", "desc")`, o que exige índice composto no Firestore — e sem ele a query falha ou trava. Para evitar depender de índice manual, vou ordenar por `createdAt` no próprio JavaScript após buscar os documentos do usuário (`where("userId", "==", currentUser.uid)`), e no botão **Finalizar** vou salvar no histórico, copiar o prompt e mostrar animação/mensagem indicando que foi salvo no histórico do usuário.
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -20,9 +23,25 @@
         .step-content { display: none; animation: fadeIn 0.25s ease-in-out; }
         .step-content.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(6px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast de feedback -->
+    <div id="toast-feedback" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 dark:bg-emerald-950 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl items-center gap-3 animate-pop-in">
+        <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+        </div>
+        <div class="text-xs leading-snug">
+            <p id="toast-title" class="font-bold text-emerald-300">Prompt salvo no histórico!</p>
+            <p id="toast-desc" class="text-slate-300 mt-0.5">Enviado para o histórico da sua conta.</p>
+        </div>
+    </div>
 
     <!-- Cabeçalho -->
     <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10 transition-colors">
@@ -395,14 +414,17 @@
                 </div>
 
                 <!-- Botões de Navegação -->
-                <div class="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                    <button type="button" id="btn-prev" onclick="changeStep(-1)" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1" disabled>
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
-                    </button>
+                <div class="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <button type="button" id="btn-prev" onclick="changeStep(-1)" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1" disabled>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+                        </button>
 
-                    <button type="button" id="btn-next" onclick="changeStep(1)" class="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center gap-1 shadow-sm">
-                        Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </button>
+                        <button type="button" id="btn-next" onclick="changeStep(1)" class="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="finalize-status" class="hidden text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 animate-pop-in"></div>
                 </div>
             </div>
 
@@ -431,7 +453,7 @@
         </div>
 
         <!-- SEÇÃO INFERIOR: Histórico de Prompts do Usuário -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 transition-colors">
+        <section id="historico-section" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 transition-colors">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
                     <h2 class="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
@@ -498,6 +520,8 @@
         const THEME_KEY = 'configurador_agente_ia_theme';
         let currentStep = 1;
         const totalSteps = 5;
+        let toastTimeout = null;
+        let finalizeStatusTimeout = null;
         const stepTitles = [
             "Etapa 1 de 5: Identidade e Negócio",
             "Etapa 2 de 5: Personalidade e Tom de Voz",
@@ -505,6 +529,45 @@
             "Etapa 4 de 5: Base de Conhecimento",
             "Etapa 5 de 5: Limites e Transbordo"
         ];
+
+        function showToast(title, desc, isError = false) {
+            const toast = document.getElementById('toast-feedback');
+            const titleEl = document.getElementById('toast-title');
+            const descEl = document.getElementById('toast-desc');
+            if (!toast) return;
+
+            titleEl.innerText = title;
+            descEl.innerText = desc;
+            toast.className = `fixed bottom-5 right-5 z-50 max-w-sm border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 animate-pop-in ${
+                isError
+                    ? 'bg-slate-900 border-red-500/70 text-white'
+                    : 'bg-slate-900 dark:bg-emerald-950 border-emerald-500/70 text-white'
+            }`;
+            titleEl.className = `font-bold ${isError ? 'text-red-300' : 'text-emerald-300'}`;
+            toast.classList.remove('hidden');
+            lucide.createIcons();
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3800);
+        }
+
+        function setFinalizeStatus(htmlMessage, isError = false) {
+            const statusEl = document.getElementById('finalize-status');
+            if (!statusEl) return;
+            statusEl.innerHTML = htmlMessage;
+            statusEl.className = `text-xs font-medium flex items-center gap-1.5 animate-pop-in ${
+                isError ? 'text-amber-500 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+            }`;
+            statusEl.classList.remove('hidden');
+            lucide.createIcons();
+
+            clearTimeout(finalizeStatusTimeout);
+            finalizeStatusTimeout = setTimeout(() => {
+                statusEl.classList.add('hidden');
+            }, 5000);
+        }
 
         function applyTheme(theme) {
             const html = document.documentElement;
@@ -535,6 +598,62 @@
             }
         }
 
+        function bindStep5FinalizeButton() {
+            const btnNext = document.getElementById('btn-next');
+            if (currentStep === totalSteps) {
+                btnNext.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> <span>Finalizar</span>`;
+                btnNext.onclick = async () => {
+                    const originalHtml = btnNext.innerHTML;
+                    btnNext.disabled = true;
+                    btnNext.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Salvando...</span>`;
+                    lucide.createIcons();
+
+                    const text = document.getElementById('prompt-output').textContent;
+                    try {
+                        await navigator.clipboard.writeText(text);
+                    } catch (_) {}
+
+                    let salvoNoHistorico = false;
+                    if (typeof window.salvarPromptSilencioso === 'function') {
+                        salvoNoHistorico = await window.salvarPromptSilencioso();
+                    }
+
+                    btnNext.disabled = false;
+                    if (salvoNoHistorico) {
+                        btnNext.innerHTML = `<i data-lucide="check-check" class="w-4 h-4"></i> <span>Salvo no Histórico!</span>`;
+                        btnNext.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                        btnNext.classList.add('bg-emerald-500', 'ring-2', 'ring-emerald-300');
+                        setFinalizeStatus(
+                            `<i data-lucide="check-check" class="w-4 h-4"></i> Prompt salvo e enviado para o seu histórico! <a href="#historico-section" class="underline font-bold ml-1">Ver histórico</a>`
+                        );
+                        showToast("Prompt salvo no histórico!", "Enviado para o histórico da sua conta e copiado.");
+                        setTimeout(() => {
+                            if (currentStep === totalSteps) {
+                                btnNext.innerHTML = originalHtml;
+                                btnNext.classList.remove('bg-emerald-500', 'ring-2', 'ring-emerald-300');
+                                btnNext.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                                lucide.createIcons();
+                            }
+                        }, 2400);
+                    } else {
+                        btnNext.innerHTML = originalHtml;
+                        setFinalizeStatus(
+                            `<i data-lucide="info" class="w-4 h-4"></i> Prompt copiado. Entre com sua conta Google para enviar ao histórico.`,
+                            true
+                        );
+                        showToast("Prompt copiado", "Faça login com o Google para salvar no histórico.", true);
+                    }
+                    lucide.createIcons();
+                };
+            } else {
+                btnNext.classList.remove('bg-emerald-500', 'ring-2', 'ring-emerald-300');
+                btnNext.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                btnNext.innerHTML = `Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                btnNext.onclick = () => changeStep(1);
+            }
+            lucide.createIcons();
+        }
+
         function goToStep(stepNumber) {
             if (stepNumber < 1 || stepNumber > totalSteps) return;
             document.getElementById(`step-${currentStep}`).classList.remove('active');
@@ -547,15 +666,7 @@
             document.getElementById('step-percent').innerText = `${percent}%`;
 
             document.getElementById('btn-prev').disabled = (currentStep === 1);
-            const btnNext = document.getElementById('btn-next');
-            if (currentStep === totalSteps) {
-                btnNext.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Finalizar e Copiar`;
-                btnNext.onclick = copyPrompt;
-            } else {
-                btnNext.innerHTML = `Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
-                btnNext.onclick = () => changeStep(1);
-            }
-            lucide.createIcons();
+            bindStep5FinalizeButton();
         }
 
         function changeStep(direction) {
@@ -1331,8 +1442,7 @@ ${transbordo}`;
             query,
             where,
             doc,
-            deleteDoc,
-            orderBy
+            deleteDoc
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -1403,10 +1513,12 @@ ${transbordo}`;
         if (btnLogin) btnLogin.addEventListener('click', fazerLogin);
         if (btnLogout) btnLogout.addEventListener('click', fazerLogout);
 
-        async function salvarPromptNoFirestore(dadosDoFormulario, promptGeradoTexto) {
+        async function gravarPrompt(dadosDoFormulario, promptGeradoTexto, mostrarAlerta = true) {
             if (!currentUser) {
-                alert("Você precisa estar logado com o Google para salvar prompts no histórico.");
-                return;
+                if (mostrarAlerta) {
+                    alert("Você precisa estar logado com o Google para salvar prompts no histórico.");
+                }
+                return false;
             }
 
             const novoPrompt = {
@@ -1419,13 +1531,18 @@ ${transbordo}`;
             };
 
             try {
-                const docRef = await addDoc(collection(db, "prompts"), novoPrompt);
-                console.log("Prompt salvo com ID:", docRef.id);
-                alert("Prompt salvo com sucesso no seu histórico!");
-                carregarPromptsDoUsuario();
+                await addDoc(collection(db, "prompts"), novoPrompt);
+                await carregarPromptsDoUsuario();
+                if (mostrarAlerta) {
+                    showToast("Prompt salvo no histórico!", "Enviado para o histórico da sua conta.");
+                }
+                return true;
             } catch (error) {
                 console.error("Erro ao salvar no Firestore:", error);
-                alert("Não foi possível salvar o prompt. Verifique as regras do Firestore.");
+                if (mostrarAlerta) {
+                    alert("Não foi possível salvar o prompt. Verifique as regras do Firestore.");
+                }
+                return false;
             }
         }
 
@@ -1440,11 +1557,12 @@ ${transbordo}`;
 
             items.forEach(({ id, item }) => {
                 const card = document.createElement('div');
-                card.className = "p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3";
+                card.className = "p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl mb-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 animate-pop-in";
+                const dataFormatada = item.createdAt ? new Date(item.createdAt).toLocaleDateString('pt-BR') : 'Hoje';
                 card.innerHTML = `
                     <div>
                         <h4 class="font-bold text-sm text-slate-800 dark:text-white">${escapeHtml(item.nomeEmpresa)}</h4>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Assistente: ${escapeHtml(item.assistente)} • Salvo em: ${new Date(item.createdAt).toLocaleDateString('pt-BR')}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Assistente: ${escapeHtml(item.assistente)} • Salvo em: ${dataFormatada}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" data-action="edit" data-id="${id}" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700 transition">Editar</button>
@@ -1457,7 +1575,7 @@ ${transbordo}`;
                     window.recarregarPromptNoForm(item.dadosConfig);
                 });
                 card.querySelector('[data-action="copy"]').addEventListener('click', () => {
-                    navigator.clipboard.writeText(item.promptFinal || '').then(() => alert("Prompt copiado!"));
+                    navigator.clipboard.writeText(item.promptFinal || '').then(() => showToast("Prompt copiado!", "Conteúdo copiado para a área de transferência."));
                 });
                 card.querySelector('[data-action="delete"]').addEventListener('click', () => {
                     excluirPrompt(id);
@@ -1487,19 +1605,20 @@ ${transbordo}`;
             try {
                 const q = query(
                     collection(db, "prompts"),
-                    where("userId", "==", currentUser.uid),
-                    orderBy("createdAt", "desc")
+                    where("userId", "==", currentUser.uid)
                 );
 
                 const querySnapshot = await getDocs(q);
-                promptsCache = [];
+                const lista = [];
                 querySnapshot.forEach((docSnap) => {
-                    promptsCache.push({ id: docSnap.id, item: docSnap.data() });
+                    lista.push({ id: docSnap.id, item: docSnap.data() });
                 });
+                lista.sort((a, b) => (b.item.createdAt || 0) - (a.item.createdAt || 0));
+                promptsCache = lista;
                 window.renderHistoricoFiltrado();
             } catch (error) {
                 console.error("Erro ao ler prompts:", error);
-                listaPromptsContainer.innerHTML = '<p class="text-red-500 text-sm">Erro ao carregar histórico (verifique se o índice composto de userId + createdAt foi criado no Firestore ou as regras de leitura).</p>';
+                listaPromptsContainer.innerHTML = '<p class="text-red-500 text-sm">Erro ao carregar histórico. Verifique se a base Firestore e as regras estão publicadas.</p>';
             }
         }
 
@@ -1515,7 +1634,11 @@ ${transbordo}`;
         }
 
         window.salvarPromptAtual = function() {
-            salvarPromptNoFirestore(coletarEstadoFormulario(), document.getElementById('prompt-output').textContent);
+            gravarPrompt(coletarEstadoFormulario(), document.getElementById('prompt-output').textContent, true);
+        };
+
+        window.salvarPromptSilencioso = function() {
+            return gravarPrompt(coletarEstadoFormulario(), document.getElementById('prompt-output').textContent, false);
         };
 
         window.recarregarPromptNoForm = function(dadosConfig) {
